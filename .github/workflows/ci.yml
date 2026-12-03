@@ -53,3 +53,15 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # Keeps the Dockerfiles behind `docker compose --profile app up` buildable; images are not pushed.
+  docker:
+    name: Docker build (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        app: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --file apps/${{ matrix.app }}/Dockerfile --tag bookswap-${{ matrix.app }} .
