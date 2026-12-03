@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UserMenu } from '@/features/auth/components/user-menu';
-import { getCurrentUser } from '@/lib/api/server';
+import { getCurrentUser, getServerApi } from '@/lib/api/server';
 
 export function SiteHeader() {
   return (
@@ -31,6 +31,10 @@ export function SiteHeader() {
 async function HeaderAccount() {
   const user = await getCurrentUser();
   if (user) {
+    const api = await getServerApi();
+    const { data: requests } = await api.GET('/me/exchange-requests/incoming', {
+      params: { query: { limit: 1 } },
+    });
     return (
       <>
         <Link
@@ -39,7 +43,7 @@ async function HeaderAccount() {
         >
           My books
         </Link>
-        <UserMenu user={user} />
+        <UserMenu user={user} unreadRequests={requests?.unreadCount ?? 0} />
       </>
     );
   }

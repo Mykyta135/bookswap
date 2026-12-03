@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { UpdateProfileDto } from './user.schemas.js';
 import { normalizeEmail, publicUserSelect, type User } from './user.js';
 
 export interface NewUser {
@@ -44,6 +45,21 @@ export class UsersService {
     }
     const { passwordHash, ...user } = row;
     return { user, passwordHash };
+  }
+
+  async updateProfile(id: string, { email, ...data }: UpdateProfileDto): Promise<User> {
+    try {
+      return await this.prisma.user.update({
+        where: { id },
+        data: { ...data, ...(email && { email: normalizeEmail(email) }) },
+        select: publicUserSelect,
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('An account with this email already exists');
+      }
+      throw error;
+    }
   }
 
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {

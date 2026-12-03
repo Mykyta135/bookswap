@@ -56,9 +56,12 @@ export class ExchangeRequestsService {
     return request;
   }
 
-  async findIncoming(ownerId: string, page: PaginationQuery): Promise<Paginated<IncomingRequest>> {
+  async findIncoming(
+    ownerId: string,
+    page: PaginationQuery,
+  ): Promise<Paginated<IncomingRequest> & { unreadCount: number }> {
     const where = { ownerId };
-    const [items, total] = await this.prisma.$transaction([
+    const [items, total, unreadCount] = await this.prisma.$transaction([
       this.prisma.exchangeRequest.findMany({
         where,
         // Unread first, newest first.
@@ -67,8 +70,9 @@ export class ExchangeRequestsService {
         ...skipTake(page),
       }),
       this.prisma.exchangeRequest.count({ where }),
+      this.prisma.exchangeRequest.count({ where: { ...where, readAt: null } }),
     ]);
-    return paginate(items, total, page);
+    return { ...paginate(items, total, page), unreadCount };
   }
 
   async markRead(ownerId: string, id: string): Promise<void> {

@@ -15,4 +15,7 @@ export const incomingRequestSchema = z.object({
   requester: z.object({ id: z.uuid(), name: z.string(), email: z.email() }),
 });
 
-export const incomingRequestPageSchema = paginatedSchema(incomingRequestSchema);
+export const incomingRequestPageSchema = paginatedSchema(incomingRequestSchema).extend({
+  /** Across all pages: drives the badge in the web header. */
+  unreadCount: z.number().int(),
+});
