@@ -7,7 +7,6 @@ import type { User } from '../users/user.js';
 import { bookPageSchema, bookSchema, listBooksQuerySchema, type ListBooksQuery } from './books.schemas.js';
 import { BooksService } from './books.service.js';
 
-/** The public catalogue. */
 @Controller('books')
 export class BooksController {
   constructor(private readonly booksService: BooksService) {}

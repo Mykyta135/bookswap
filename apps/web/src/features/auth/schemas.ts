@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// Same rules as the API (apps/api/src/auth/auth.schemas.ts), so the form catches mistakes before a round trip.
 const email = z.email('Enter a valid email').max(254);
 
 export const loginSchema = z.object({

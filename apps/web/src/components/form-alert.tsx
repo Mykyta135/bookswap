@@ -1,6 +1,5 @@
 import { CircleAlertIcon } from 'lucide-react';
 
-/** A form-level error (wrong password, email taken) shown above the submit button. */
 export function FormAlert({ message }: { message: string | undefined }) {
   if (!message) {
     return null;

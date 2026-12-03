@@ -11,7 +11,6 @@ interface ImageUploadButtonProps {
   label?: string;
 }
 
-/** Picks an image, uploads it, and hands back its URL: the form then treats it like a pasted link. */
 export function ImageUploadButton({ onUploaded, label = 'Upload' }: ImageUploadButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const upload = useUploadImage();

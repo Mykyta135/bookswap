@@ -7,7 +7,6 @@ import type { User } from '../users/user.js';
 import { BookPolicy } from './book.policy.js';
 import type { CreateBookDto, ListBooksQuery, UpdateBookDto } from './books.schemas.js';
 
-/** What a book looks like on the wire: the owner's public profile, never their email. */
 export const bookSelect = {
   id: true,
   name: true,

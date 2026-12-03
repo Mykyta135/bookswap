@@ -5,7 +5,6 @@ import { ApiOkResponse } from '@nestjs/swagger';
 import { updateProfileSchema, userSchema, type UpdateProfileDto } from './user.schemas.js';
 import { UsersService } from './users.service.js';
 
-/** The signed-in user's own profile; the id comes from the token. Reading it is `GET /auth/me`. */
 @Controller('me')
 @Can.Anyone()
 export class ProfileController {

@@ -2,7 +2,6 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-/* "Warm library" tokens from docs/DESIGN.md: stone neutrals, emerald primary, light theme only. */
 @theme inline {
   --font-sans: var(--font-inter);
   --font-heading: var(--font-fraunces);
@@ -68,9 +67,9 @@
   h3 {
     @apply font-heading tracking-tight;
   }
+}
 
-  /* Unlayered on purpose: has to beat the `cursor-default` utility that ships with the shadcn menu and select items. */
-  :is(button, [role='button'], [role='menuitem'], [role='option']):not(:disabled, [data-disabled]) {
-    cursor: pointer;
-  }
+/* Unlayered on purpose: has to beat the `cursor-default` utility that ships with the shadcn menu and select items. */
+:is(button, [role='button'], [role='menuitem'], [role='option']):not(:disabled, [data-disabled]) {
+  cursor: pointer;
 }

@@ -4,7 +4,6 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
-// Muted, bookish spines; the colour is picked from the book id, so a book keeps its colour everywhere.
 const COVER_COLOURS = [
   'bg-emerald-900 text-emerald-50',
   'bg-amber-800 text-amber-50',
@@ -33,7 +32,6 @@ interface BookCoverProps {
   className?: string;
 }
 
-/** A 2:3 cover. Without a photo, or when the photo fails to load, it draws one, so the grid never breaks. */
 export function BookCover({ book, sizes, preload = false, className }: BookCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const photoUrl = book.photoUrl !== failedUrl ? book.photoUrl : null;

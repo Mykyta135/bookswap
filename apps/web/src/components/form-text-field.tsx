@@ -15,7 +15,6 @@ interface FormTextFieldProps<Values extends FieldValues> extends Omit<
   description?: string;
 }
 
-/** A labelled input bound to react-hook-form, with its error under it. */
 export function FormTextField<Values extends FieldValues>({
   control,
   name,

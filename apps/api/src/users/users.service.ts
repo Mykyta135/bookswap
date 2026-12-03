@@ -10,7 +10,6 @@ export interface NewUser {
   passwordHash: string;
 }
 
-/** The only class that reads password hashes; everything it returns is a `User` without one. */
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}

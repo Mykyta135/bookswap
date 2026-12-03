@@ -14,7 +14,6 @@ import {
 } from './books.schemas.js';
 import { BooksService } from './books.service.js';
 
-/** The signed-in user's own books. Every query is scoped by the id from the token, never from the request. */
 @Controller('me/books')
 @Can.Anyone()
 export class MyBooksController {

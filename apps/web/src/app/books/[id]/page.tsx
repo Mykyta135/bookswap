@@ -78,7 +78,6 @@ async function BookDetails({ params }: Pick<PageProps<'/books/[id]'>, 'params'>)
   );
 }
 
-/** The exchange call to action has one state per viewer (docs/DESIGN.md, `/books/:id`). */
 async function BookActions({ book, user }: { book: Book; user: User | null }) {
   if (!user) {
     return (

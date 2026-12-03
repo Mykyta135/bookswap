@@ -22,7 +22,6 @@ const signIn = async (path: string, values: LoginValues | RegisterValues): Promi
   return user;
 };
 
-/** After the cookies change, server components must render again for the new session. */
 function useSessionChanged() {
   const router = useRouter();
   const queryClient = useQueryClient();

@@ -44,7 +44,6 @@ export function useUpdateBook(id: string) {
   });
 }
 
-/** Owners delete their own books; admins can delete anyone's (the API checks which). */
 export function useDeleteBook() {
   const queryClient = useQueryClient();
   return useMutation({

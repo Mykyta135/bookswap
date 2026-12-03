@@ -5,7 +5,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Book } from '@/lib/api/types';
 import { BookCover } from './book-cover';
 
-// Matches BookGrid's columns: 2 / 3 / 4 / 6.
 const COVER_SIZES = '(min-width: 1280px) 180px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw';
 
 interface BookCardProps {

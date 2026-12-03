@@ -3,7 +3,6 @@ import { AuthenticationRegistry, JwtBearerProvider, type JwtClaims } from '@nest
 import type { User } from '../users/user.js';
 import { UsersService } from '../users/users.service.js';
 
-/** Reads `Authorization: Bearer <jwt>`; the package checks signature, `exp`, `iss` and `aud` before `validate()`. */
 @Injectable()
 export class JwtAuth extends JwtBearerProvider<User> {
   constructor(

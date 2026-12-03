@@ -17,7 +17,6 @@ import {
 } from './admin-users.schemas.js';
 import { AdminUsersService } from './admin-users.service.js';
 
-/** User management. Every route: ADMIN only (403 for a USER, 401 for a guest). */
 @Controller('admin/users')
 @Can(AdminPolicy, 'manageUsers')
 export class AdminUsersController {

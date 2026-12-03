@@ -13,8 +13,6 @@ export const createBookSchema = z.strictObject({
 });
 export type CreateBookDto = z.infer<typeof createBookSchema>;
 
-// Built from the field schemas, not createBookSchema.partial(): every field optional, none defaulted.
-// `photoUrl: null` removes the photo.
 export const updateBookSchema = z.strictObject({ name, author, photoUrl: photoUrl.nullable() }).partial();
 export type UpdateBookDto = z.infer<typeof updateBookSchema>;
 
