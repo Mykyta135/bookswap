@@ -1,10 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { InMemoryMailTransport, MailTransport } from '@nestjs/mail';
+import { InMemoryDisk, STORAGE_MODULE_OPTIONS, type StorageModuleOptions } from '@nestjs/storage';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
+import { IMAGES_DISK } from '../../src/uploads/storage.config.js';
+
+export const TEST_IMAGES_URL = 'http://images.test/images';
 
 /**
  * The real application (guards, pipes, Postgres, Redis queue), as main.ts builds it, minus the HTTP
@@ -14,6 +18,12 @@ export async function createTestApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(MailTransport)
     .useValue(new InMemoryMailTransport())
+    // CI has no S3: uploads go to memory, with the same public-URL shape as the real bucket.
+    .overrideProvider(STORAGE_MODULE_OPTIONS)
+    .useValue({
+      default: IMAGES_DISK,
+      disks: { [IMAGES_DISK]: new InMemoryDisk({ publicUrl: TEST_IMAGES_URL }) },
+    } satisfies StorageModuleOptions)
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   await app.init();

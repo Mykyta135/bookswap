@@ -4,6 +4,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MailModule } from '@nestjs/mail';
+import { StorageModule } from '@nestjs/storage';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { ThrottlerGuard, ThrottlerModule, minutes, normalizeIp } from '@nestjs/throttler';
@@ -16,6 +17,8 @@ import { ExchangeRequestsModule } from './exchange-requests/exchange-requests.mo
 import { HealthModule } from './health/health.module.js';
 import { createMailOptions } from './mail/mail.config.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { createStorageOptions } from './uploads/storage.config.js';
+import { UploadsModule } from './uploads/uploads.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -65,6 +68,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     // Deny by default: a route without @Can(), @Can.Anyone() or @Public() is closed.
     AuthorizationModule.forRoot(),
     MailModule.forRootAsync({ inject: [ConfigService], useFactory: createMailOptions }),
+    StorageModule.forRootAsync({ inject: [ConfigService], useFactory: createStorageOptions }),
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
@@ -77,6 +81,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     BooksModule,
     ExchangeRequestsModule,
     AdminModule,
+    UploadsModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },

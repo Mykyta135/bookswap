@@ -21,8 +21,11 @@ export const envSchema = z.object({
   S3_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().default('us-east-1'),
   S3_BUCKET: z.string().default('images'),
-  /** Where the bucket's objects are publicly readable, e.g. http://localhost:9000/images */
+  /** Where the bucket's objects are publicly readable, e.g. http://localhost:8333/images */
   S3_PUBLIC_URL: z.url(),
+  /** Optional: a local SeaweedFS accepts any key; R2/S3 need real ones from the secret store. */
+  AWS_ACCESS_KEY_ID: z.string().min(1).optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
