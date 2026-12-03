@@ -1,5 +1,6 @@
 # Local infrastructure. Development credentials only — never reused outside this machine.
-#   docker compose up -d          → postgres, redis, mailpit (UI :8025), s3 (:8333)
+#   docker compose up -d                   → postgres, redis, mailpit (UI :8025), s3 (:8333)
+#   docker compose --profile app up --build → the above + migrate/seed, api (:4000), web (:3000)
 name: bookswap
 
 services:
@@ -44,11 +45,66 @@ services:
     volumes: [s3-data:/data]
 
   # One-shot: creates the `images` bucket once the S3 API answers, then exits.
+  # 409 means the bucket survived from an earlier run, which is also done.
   s3-init:
     image: curlimages/curl:latest
     depends_on: [s3]
     restart: 'no'
-    entrypoint: ['sh', '-c', 'until curl -sf -X PUT http://s3:8333/images; do sleep 2; done']
+    entrypoint:
+      - sh
+      - -c
+      - |
+        until code=$$(curl -s -o /dev/null -w '%{http_code}' -X PUT http://s3:8333/images) &&
+          { [ "$$code" = 200 ] || [ "$$code" = 409 ]; }; do sleep 2; done
+
+  # ── Full stack in containers: docker compose --profile app up --build ──────────────────────────
+  # Runs migrations, then seeds the demo accounts, then exits; the API starts only after it succeeds.
+  migrate:
+    profiles: [app]
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: build }
+    working_dir: /repo/apps/api
+    environment:
+      DATABASE_URL: postgresql://bookswap:bookswap@postgres:5432/bookswap
+    command: ['sh', '-c', 'pnpm exec prisma migrate deploy && pnpm exec prisma db seed']
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: 'no'
+
+  api:
+    profiles: [app]
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    environment:
+      PORT: 4000
+      WEB_URL: http://localhost:3000
+      DATABASE_URL: postgresql://bookswap:bookswap@postgres:5432/bookswap
+      REDIS_URL: redis://redis:6379
+      # No default on purpose: every environment gets its own secret (see README). Empty → the API
+      # refuses to boot; a compose-level `:?` would also break infra-only `docker compose up`.
+      JWT_SECRET: ${JWT_SECRET:-}
+      SMTP_URL: smtp://mailpit:1025
+      SMTP_STARTTLS: never
+      S3_ENDPOINT: http://s3:8333
+      # The local SeaweedFS is anonymous and accepts any key pair; the S3 client still requires one.
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      # The browser loads images from the host port, not the container name.
+      S3_PUBLIC_URL: http://localhost:8333/images
+    ports: ['4000:4000']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      s3-init: { condition: service_completed_successfully }
+
+  web:
+    profiles: [app]
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    environment:
+      API_URL: http://api:4000
+      # Plain http on localhost; real deployments keep Secure cookies over HTTPS.
+      SESSION_COOKIE_SECURE: 'false'
+    ports: ['3000:3000']
+    depends_on:
+      api: { condition: service_healthy }
 
 volumes:
   postgres-data:
