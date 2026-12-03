@@ -18,7 +18,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </div>
       <div
         aria-hidden
-        className="hidden overflow-hidden border-l bg-stone-100 lg:flex lg:items-center lg:justify-center"
+        className="hidden overflow-hidden border-l bg-muted lg:flex lg:items-center lg:justify-center"
       >
         <div className="grid w-full max-w-md -rotate-3 grid-cols-3 gap-4 p-8">
           {COLLAGE.map((book) => (
