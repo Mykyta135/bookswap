@@ -8,7 +8,6 @@ import {
 } from '@/lib/auth/session-cookies';
 
 const PRIVATE_PREFIXES = ['/me', '/profile', '/admin'];
-const GUEST_ONLY_PREFIXES = ['/login', '/register'];
 
 const startsWithAny = (pathname: string, prefixes: string[]) =>
   prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
@@ -16,6 +15,8 @@ const startsWithAny = (pathname: string, prefixes: string[]) =>
 /**
  * Renews an expired access token before anything renders, and keeps guests out of private pages.
  * This is an optimistic check on cookies only: the API verifies the token and the role on every call.
+ * It does not bounce signed-in users off /login: a cookie the API rejects would lock them out of the
+ * form, so the (auth) layout asks the API instead.
  */
 export async function proxy(request: NextRequest) {
   const refresh = await renewSession(request);
@@ -27,8 +28,6 @@ export async function proxy(request: NextRequest) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('next', `${pathname}${search}`);
     response = NextResponse.redirect(loginUrl);
-  } else if (isSignedIn && startsWithAny(pathname, GUEST_ONLY_PREFIXES)) {
-    response = NextResponse.redirect(new URL('/books', request.url));
   } else {
     // Rewrite the incoming cookies too, so server components and route handlers in this same request
     // already see the new token.
