@@ -129,7 +129,6 @@ model User {
   books            Book[]
   sentRequests     ExchangeRequest[] @relation("requester")
   receivedRequests ExchangeRequest[] @relation("owner")
-  resetTokens      PasswordResetToken[]
 }
 
 model Book {
@@ -177,14 +176,16 @@ model RefreshToken {                        // shape required by @nestjs/authent
   @@index([familyExpiresAt])
 }
 
-model PasswordResetToken {
-  id        String    @id @default(uuid())
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash String    @unique               // sha256 of the emailed token; raw token never stored
-  expiresAt DateTime                        // 30 min
-  usedAt    DateTime?
+model EmailToken {                          // shape required by EmailTokenStore: password reset links
+  id          String   @id                  // hash of the emailed token; raw token never stored
+  purpose     EmailTokenPurpose
+  userId      String
+  email       String
+  fingerprint String?                       // binds the link to the address and password hash it was sent for
+  createdAt   DateTime
+  expiresAt   DateTime                      // 30 min, single use
 }
+// + Session (SessionStore): stays empty, the package needs it to end every sign-in on a reset
 ```
 
 Invariants live in the DB (unique email, unique request, FKs with cascade). Schema changes only via

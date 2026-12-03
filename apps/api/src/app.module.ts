@@ -65,6 +65,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
           ttl: '15m',
         },
         refreshToken: { ttl: '30d', absoluteTtl: '90d' },
+        passwordReset: { url: `${config.get('WEB_URL', { infer: true })}/reset-password`, ttl: '30m' },
       }),
     }),
     // Deny by default: a route without @Can(), @Can.Anyone() or @Public() is closed.

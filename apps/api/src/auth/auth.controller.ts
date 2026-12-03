@@ -1,5 +1,14 @@
-import { Body, Controller, Get, HttpCode, Logger, Post, UnauthorizedException } from '@nestjs/common';
-import { CurrentUser, Public, TokenService } from '@nestjs/authentication';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Logger,
+  Post,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { CurrentUser, PasswordResetService, Public, TokenService } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { SkipThrottle, Throttle, hours, minutes } from '@nestjs/throttler';
@@ -7,13 +16,17 @@ import type { User } from '../users/user.js';
 import { userSchema } from '../users/user.schemas.js';
 import {
   authResponseSchema,
+  forgotPasswordSchema,
   loginSchema,
   refreshTokenSchema,
   registerSchema,
+  resetPasswordSchema,
   tokenPairSchema,
+  type ForgotPasswordDto,
   type LoginDto,
   type RefreshTokenDto,
   type RegisterDto,
+  type ResetPasswordDto,
 } from './auth.schemas.js';
 import { CredentialsService } from './credentials.service.js';
 
@@ -24,6 +37,7 @@ export class AuthController {
   constructor(
     private readonly credentialsService: CredentialsService,
     private readonly tokenService: TokenService,
+    private readonly passwordResetService: PasswordResetService,
   ) {}
 
   // A new address every time, so it's limited per IP, not per account.
@@ -50,6 +64,29 @@ export class AuthController {
       throw new UnauthorizedException('Invalid email or password');
     }
     return { user, ...(await this.issueTokens(user)) };
+  }
+
+  /**
+   * Always 204, at once: the account lookup and the email happen after the response, so neither the
+   * answer nor its timing tells which addresses are registered.
+   */
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: hours(1) }, account: { limit: 3, ttl: hours(1) } })
+  @Post('forgot-password')
+  @HttpCode(204)
+  forgotPassword(@Body({ schema: forgotPasswordSchema }) body: ForgotPasswordDto): void {
+    this.passwordResetService.request(body.email);
+  }
+
+  /** Sets the new password, burns the link and signs the account out everywhere. */
+  @Public()
+  @Post('reset-password')
+  @HttpCode(204)
+  async resetPassword(@Body({ schema: resetPasswordSchema }) body: ResetPasswordDto): Promise<void> {
+    const result = await this.passwordResetService.reset(body.token, body.password);
+    if (!result) {
+      throw new BadRequestException('This reset link is invalid or has expired. Ask for a new one.');
+    }
   }
 
   /** Rotates the refresh token. A reused (stolen) one revokes its whole family: 401 for everyone holding it. */

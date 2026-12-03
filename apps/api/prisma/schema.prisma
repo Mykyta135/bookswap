@@ -84,3 +84,39 @@ model RefreshToken {
   @@index([familyExpiresAt])
   @@map("refresh_tokens")
 }
+
+enum EmailTokenPurpose {
+  PASSWORD_RESET     @map("password-reset")
+  EMAIL_VERIFICATION @map("email-verification")
+}
+
+/// Shape required by @nestjs/authentication's EmailTokenStore: password reset links. Ids are hashes of the tokens.
+model EmailToken {
+  id          String            @id
+  purpose     EmailTokenPurpose
+  userId      String            @map("user_id")
+  email       String
+  /// Binds the link to the address and password hash it was sent for.
+  fingerprint String?
+  createdAt   DateTime          @map("created_at") @db.Timestamptz
+  expiresAt   DateTime          @map("expires_at") @db.Timestamptz
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("email_tokens")
+}
+
+/// Shape required by @nestjs/authentication's SessionStore. The app signs in with tokens, so this stays
+/// empty; the package needs it to end every sign-in on a password reset.
+model Session {
+  id           String   @id
+  userId       String   @map("user_id")
+  createdAt    DateTime @map("created_at") @db.Timestamptz
+  expiresAt    DateTime @map("expires_at") @db.Timestamptz
+  lastActiveAt DateTime @map("last_active_at") @db.Timestamptz
+  mfa          Json?
+  metadata     Json?
+
+  @@index([userId])
+  @@map("sessions")
+}

@@ -17,6 +17,16 @@ export const loginSchema = z.strictObject({
 });
 export type LoginDto = z.infer<typeof loginSchema>;
 
+export const forgotPasswordSchema = z.strictObject({ email });
+export type ForgotPasswordDto = z.infer<typeof forgotPasswordSchema>;
+
+/** The token from the emailed link, and a new password under the sign-up rules. */
+export const resetPasswordSchema = z.strictObject({
+  token: z.string().min(1).max(512),
+  password: registerSchema.shape.password,
+});
+export type ResetPasswordDto = z.infer<typeof resetPasswordSchema>;
+
 export const refreshTokenSchema = z.strictObject({
   refreshToken: z.string().min(1).max(512),
 });

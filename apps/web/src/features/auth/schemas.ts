@@ -15,6 +15,13 @@ export const registerSchema = z.object({
 });
 export type RegisterValues = z.infer<typeof registerSchema>;
 
+// Same rules as the API (apps/api/src/auth/auth.schemas.ts).
+export const forgotPasswordSchema = z.object({ email });
+export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z.object({ password: registerSchema.shape.password });
+export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
+
 /** Only same-site paths, so `?next=` can't send people to another site after they sign in. */
 export function safeRedirectPath(next: string | null): string {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : '/books';
