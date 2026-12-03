@@ -11,6 +11,8 @@
     },
     "lint": {},
     "typecheck": {},
-    "test": {}
+    "test": {
+      "passThroughEnv": ["NODE_ENV", "DATABASE_URL", "REDIS_URL", "JWT_SECRET", "SMTP_URL", "S3_PUBLIC_URL"]
+    }
   }
 }
