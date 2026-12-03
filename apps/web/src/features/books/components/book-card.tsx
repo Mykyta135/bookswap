@@ -22,6 +22,7 @@ export function BookCard({ book, showOwner = true, actions }: BookCardProps) {
         <BookCover
           book={book}
           sizes={COVER_SIZES}
+          isDecorative
           className="shadow-xs transition duration-150 ease-out group-hover:shadow-md motion-safe:group-hover:-translate-y-1"
         />
         <div className="space-y-0.5">

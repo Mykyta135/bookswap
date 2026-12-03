@@ -29,10 +29,12 @@ interface BookCoverProps {
   sizes: string;
   /** Load early: for the largest cover above the fold. */
   preload?: boolean;
+  /** Next to a visible title (a card): screen readers would otherwise read the name twice. */
+  isDecorative?: boolean;
   className?: string;
 }
 
-export function BookCover({ book, sizes, preload = false, className }: BookCoverProps) {
+export function BookCover({ book, sizes, preload = false, isDecorative = false, className }: BookCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const photoUrl = book.photoUrl !== failedUrl ? book.photoUrl : null;
 
@@ -41,7 +43,7 @@ export function BookCover({ book, sizes, preload = false, className }: BookCover
       {photoUrl ? (
         <Image
           src={photoUrl}
-          alt={book.name}
+          alt={isDecorative ? '' : book.name}
           fill
           sizes={sizes}
           preload={preload}
@@ -51,17 +53,23 @@ export function BookCover({ book, sizes, preload = false, className }: BookCover
           onError={() => setFailedUrl(photoUrl)}
         />
       ) : (
-        <GeneratedCover seed={book.id} name={book.name} author={book.author} />
+        <GeneratedCover seed={book.id} name={book.name} author={book.author} isDecorative={isDecorative} />
       )}
     </div>
   );
 }
 
-export function GeneratedCover({ seed, name, author }: { seed: string; name: string; author: string }) {
+interface GeneratedCoverProps {
+  seed: string;
+  name: string;
+  author: string;
+  isDecorative?: boolean;
+}
+
+export function GeneratedCover({ seed, name, author, isDecorative = false }: GeneratedCoverProps) {
   return (
     <div
-      role="img"
-      aria-label={name}
+      {...(isDecorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': name })}
       className={cn(
         '@container absolute inset-0 flex flex-col justify-between p-3 @2xs:p-8',
         coverColour(seed),

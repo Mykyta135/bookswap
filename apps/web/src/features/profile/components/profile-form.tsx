@@ -53,6 +53,7 @@ export function ProfileForm({ user }: { user: User }) {
           name="avatarUrl"
           label="Avatar link"
           type="url"
+          autoComplete="url"
           inputMode="url"
           placeholder="https://"
           description="Optional: paste a link or upload a photo. Without one we show your initials."
