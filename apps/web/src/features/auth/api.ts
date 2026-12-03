@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { toApiError } from '@/lib/api/errors';
+import { toApiError, toNetworkError } from '@/lib/api/errors';
 import type { User } from '@/lib/api/types';
 import type { LoginValues, RegisterValues } from './schemas';
 
@@ -10,6 +10,8 @@ async function postSession(path: string, body?: unknown): Promise<Response> {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => {
+    throw toNetworkError();
   });
   if (!response.ok) {
     throw toApiError(response.status, await response.json().catch(() => null));

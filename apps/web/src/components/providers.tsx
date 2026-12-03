@@ -29,7 +29,10 @@ function createQueryClient(router: ReturnType<typeof useRouter>) {
       },
     }),
     defaultOptions: {
+      // The default pauses requests while offline, which leaves a spinner with no explanation.
+      mutations: { networkMode: 'always' },
       queries: {
+        networkMode: 'always',
         staleTime: 30_000,
         // A 4xx won't fix itself on retry; network blips and 5xx might.
         retry: (failureCount, error) => failureCount < 2 && !(isApiError(error) && error.status < 500),
