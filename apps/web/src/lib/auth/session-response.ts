@@ -9,7 +9,6 @@ interface SignInResult {
   response: Response;
 }
 
-/** Puts the tokens into httpOnly cookies and gives the browser only the user. */
 export async function respondWithSession({ data, error, response }: SignInResult): Promise<NextResponse> {
   if (!data) {
     return NextResponse.json(error, { status: response.status });

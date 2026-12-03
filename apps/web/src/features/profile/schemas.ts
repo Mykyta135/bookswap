@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// Same rules as the API (apps/api/src/users/user.schemas.ts, updateProfileSchema).
 export const profileSchema = z.object({
   name: z.string().trim().min(1, 'Enter your name').max(80),
   email: z.email('Enter a valid email').max(254),

@@ -21,7 +21,6 @@ interface CookieOptions {
   maxAge: number;
 }
 
-/** What both `cookies()` in a route handler and `NextResponse#cookies` can do. */
 interface CookieWriter {
   set(name: string, value: string, options: CookieOptions): unknown;
   delete(name: string): unknown;

@@ -2,7 +2,6 @@ import { Suspense, type ReactNode } from 'react';
 import { RedirectSignedIn } from '@/features/auth/components/redirect-signed-in';
 import { GeneratedCover } from '@/features/books/components/book-cover';
 
-// Decorative only: generated covers, so the sign-in page needs no network images.
 const COLLAGE = [
   { seed: 'a3', name: 'The Left Hand of Darkness', author: 'Ursula K. Le Guin' },
   { seed: 'b1', name: 'Kobzar', author: 'Taras Shevchenko' },

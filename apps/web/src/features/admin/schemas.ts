@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// Same rules as the API (apps/api/src/admin/admin-users.schemas.ts).
 export const ROLES = ['USER', 'ADMIN'] as const;
 
 const userFields = {

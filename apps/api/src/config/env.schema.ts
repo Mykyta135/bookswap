@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-/** Validated at startup by ConfigModule: a missing or malformed variable stops the app before it serves a request. */
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().default(4000),

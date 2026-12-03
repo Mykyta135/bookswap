@@ -32,7 +32,6 @@ export async function createTestApp(): Promise<INestApplication> {
 
 export const sentMails = (app: INestApplication) => app.get<InMemoryMailTransport>(MailTransport);
 
-/** Polls until `check` returns a value: the queue worker sends asynchronously. */
 export async function eventually<T>(check: () => T | undefined, timeoutMs = 5_000): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {

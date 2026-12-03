@@ -5,7 +5,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import type { Book } from '@/lib/api/types';
 import { BookCover } from './book-cover';
 
-// Matches BookGrid's columns: 2 / 3 / 4 / 6.
 const COVER_SIZES = '(min-width: 1280px) 180px, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw';
 
 interface BookCardProps {
@@ -23,10 +22,10 @@ export function BookCard({ book, showOwner = true, actions }: BookCardProps) {
         <BookCover
           book={book}
           sizes={COVER_SIZES}
-          className="shadow-xs transition-shadow duration-150 ease-out group-hover:shadow-md"
+          className="shadow-xs transition duration-150 ease-out group-hover:shadow-md motion-safe:group-hover:-translate-y-1"
         />
         <div className="space-y-0.5">
-          <h3 className="line-clamp-2 font-sans text-sm leading-snug font-semibold tracking-normal">
+          <h3 className="line-clamp-2 font-sans text-sm leading-snug font-semibold tracking-normal transition-colors group-hover:text-primary">
             {book.name}
           </h3>
           <p className="line-clamp-1 text-sm text-muted-foreground">{book.author}</p>

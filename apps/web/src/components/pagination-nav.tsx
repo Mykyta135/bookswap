@@ -10,7 +10,6 @@ interface PaginationNavProps {
   hrefFor: (page: number) => string;
 }
 
-/** Previous / next links: pages are part of the URL, so they can be shared and survive a reload. */
 export function PaginationNav({ page, totalPages, hrefFor }: PaginationNavProps) {
   if (totalPages <= 1) {
     return null;

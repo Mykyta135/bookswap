@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-// The API's error envelope (see the global exception filter): `message` is written for people.
 const errorBodySchema = z.object({
   statusCode: z.number(),
   message: z.union([z.string(), z.array(z.string())]),

@@ -8,7 +8,6 @@ export interface ExchangeRequestMailData {
   offeredBooks: { name: string; author: string; url: string }[];
 }
 
-/** To the owner: who wants their book and what they offer for it. Reply-To is the requester. */
 @Injectable()
 export class ExchangeRequestMail implements Mailable<ExchangeRequestMailData> {
   render({ ownerName, requester, requestedBook, offeredBooks }: ExchangeRequestMailData) {

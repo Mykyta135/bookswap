@@ -18,10 +18,8 @@ export function forwardedFor(incoming: Headers): Record<string, string> {
   return forwarded ? { 'x-forwarded-for': forwarded } : {};
 }
 
-/** For calls that need no session: sign-in, sign-up, token refresh. */
 export const publicApi = createClient<paths>({ baseUrl: serverEnv.API_URL, fetch: fetchWithTimeout });
 
-/** API client for server components, acting as the signed-in user (if any). */
 export async function getServerApi() {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
   const accessToken = cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
@@ -35,7 +33,6 @@ export async function getServerApi() {
   });
 }
 
-/** The signed-in user, or null for guests. Cached per request, so the header and the page share one call. */
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   const cookieStore = await cookies();
   if (!cookieStore.has(ACCESS_TOKEN_COOKIE)) {

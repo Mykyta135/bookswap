@@ -7,7 +7,6 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { EMAILS_QUEUE, EXCHANGE_REQUEST_JOB, type ExchangeRequestJob } from './exchange-request.jobs.js';
 import { ExchangeRequestMail } from './exchange-request.mail.js';
 
-/** Enough to choose from without turning the email into a catalogue. */
 const MAX_OFFERED_BOOKS = 50;
 
 @Processor(EMAILS_QUEUE, { concurrency: 5 })
