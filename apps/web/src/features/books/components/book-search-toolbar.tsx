@@ -52,7 +52,8 @@ export function BookSearchToolbar() {
   };
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    // data-pending lets the results below dim while the new ones load (see app/books/page.tsx).
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center" data-pending={isPending || undefined}>
       <div className="relative flex-1">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input

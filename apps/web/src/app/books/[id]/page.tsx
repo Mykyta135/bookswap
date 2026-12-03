@@ -62,7 +62,7 @@ async function BookDetails({ params }: Pick<PageProps<'/books/[id]'>, 'params'>)
   }
 
   return (
-    <article className="grid gap-8 md:grid-cols-5 md:gap-12 lg:gap-16">
+    <article className="grid gap-8 duration-300 ease-out motion-safe:animate-in motion-safe:fade-in md:grid-cols-5 md:gap-12 lg:gap-16">
       <BookCover
         book={book}
         sizes="(min-width: 768px) 40vw, 100vw"
