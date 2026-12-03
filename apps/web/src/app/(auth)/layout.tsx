@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { RedirectSignedIn } from '@/features/auth/components/redirect-signed-in';
 import { GeneratedCover } from '@/features/books/components/book-cover';
 
 // Decorative only: generated covers, so the sign-in page needs no network images.
@@ -14,6 +15,9 @@ const COLLAGE = [
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid flex-1 lg:grid-cols-2">
+      <Suspense>
+        <RedirectSignedIn />
+      </Suspense>
       <div className="flex items-center justify-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-sm">{children}</div>
       </div>
