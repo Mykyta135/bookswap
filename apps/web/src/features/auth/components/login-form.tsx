@@ -1,18 +1,16 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { FormAlert } from '@/components/form-alert';
 import { FormTextField } from '@/components/form-text-field';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { useLogin } from '../api';
-import { loginSchema, safeRedirectPath, type LoginValues } from '../schemas';
+import { loginSchema, type LoginValues } from '../schemas';
 
 export function LoginForm() {
-  const redirectTo = safeRedirectPath(useSearchParams().get('next'));
-  const login = useLogin(redirectTo);
+  const login = useLogin();
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
