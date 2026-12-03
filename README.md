@@ -58,14 +58,15 @@ pnpm dev                                              # api :4000 (Swagger at /d
 
 ## What's inside
 
-| Page                  | Feature                                                                             |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| `/register`, `/login` | JWT auth: short-lived access token, rotating refresh token kept in httpOnly cookies |
-| `/books`              | Search by name or author, A–Z / Z–A sort, server-side pagination, state in the URL  |
-| `/books/:id`          | Details and the exchange request (not for your own book, not twice)                 |
-| `/me/books`           | Your books: add, edit, delete; cover as a link or an uploaded image                 |
-| `/profile`            | Edit name, email, avatar; book count; incoming requests with an unread badge        |
-| `/admin`              | Admin only: create, edit and delete users                                           |
+| Page                  | Feature                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `/register`, `/login` | JWT auth: short-lived access token, rotating refresh token kept in httpOnly cookies     |
+| `/forgot-password`    | Password reset by an emailed one-time link; the answer never reveals if an email exists |
+| `/books`              | Search by name or author, A–Z / Z–A sort, server-side pagination, state in the URL      |
+| `/books/:id`          | Details and the exchange request (not for your own book, not twice)                     |
+| `/me/books`           | Your books: add, edit, delete; cover as a link or an uploaded image                     |
+| `/profile`            | Edit name, email, avatar; book count; incoming requests with an unread badge            |
+| `/admin`              | Admin only: create, edit and delete users                                               |
 
 Admins can also delete any book.
 
