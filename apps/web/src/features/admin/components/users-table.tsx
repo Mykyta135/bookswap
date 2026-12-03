@@ -87,8 +87,9 @@ export function UsersTable({ currentUserId }: { currentUserId: string }) {
               <TableRow>
                 <TableHead className="pl-4">Name</TableHead>
                 <TableHead>Role</TableHead>
-                <TableHead className="text-right">Books</TableHead>
-                <TableHead>Joined</TableHead>
+                {/* Hidden on phones so the actions menu fits without sideways scrolling. */}
+                <TableHead className="hidden text-right sm:table-cell">Books</TableHead>
+                <TableHead className="hidden sm:table-cell">Joined</TableHead>
                 <TableHead className="w-12">
                   <span className="sr-only">Actions</span>
                 </TableHead>
@@ -124,8 +125,12 @@ export function UsersTable({ currentUserId }: { currentUserId: string }) {
                             {user.role === 'ADMIN' ? 'Admin' : 'User'}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{user.booksCount}</TableCell>
-                        <TableCell className="text-muted-foreground">{formatDate(user.createdAt)}</TableCell>
+                        <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                          {user.booksCount}
+                        </TableCell>
+                        <TableCell className="hidden text-muted-foreground sm:table-cell">
+                          {formatDate(user.createdAt)}
+                        </TableCell>
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger

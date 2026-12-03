@@ -1,7 +1,8 @@
 import { ArrowLeftIcon, InfoIcon } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Suspense, type ReactNode } from 'react';
+import { Suspense, cache, type ReactNode } from 'react';
 import { PageContainer } from '@/components/page-header';
 import { buttonVariants } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -12,6 +13,17 @@ import { ExchangeRequestButton } from '@/features/exchange-requests/components/e
 import { getCurrentUser, getServerApi } from '@/lib/api/server';
 import type { Book, User } from '@/lib/api/types';
 import { formatDate } from '@/lib/format';
+
+// Cached per request, so the tab title and the page share one API call.
+const getBook = cache(async (id: string) => {
+  const api = await getServerApi();
+  return api.GET('/books/{id}', { params: { path: { id } } });
+});
+
+export async function generateMetadata({ params }: PageProps<'/books/[id]'>): Promise<Metadata> {
+  const { data: book } = await getBook((await params).id);
+  return book ? { title: book.name } : {};
+}
 
 export default function BookPage({ params }: PageProps<'/books/[id]'>) {
   return (
@@ -31,11 +43,7 @@ export default function BookPage({ params }: PageProps<'/books/[id]'>) {
 
 async function BookDetails({ params }: Pick<PageProps<'/books/[id]'>, 'params'>) {
   const { id } = await params;
-  const api = await getServerApi();
-  const [{ data: book, response }, user] = await Promise.all([
-    api.GET('/books/{id}', { params: { path: { id } } }),
-    getCurrentUser(),
-  ]);
+  const [{ data: book, response }, user] = await Promise.all([getBook(id), getCurrentUser()]);
   if (!book) {
     // 400: the id isn't a UUID, so no such book either.
     if (response.status === 404 || response.status === 400) {

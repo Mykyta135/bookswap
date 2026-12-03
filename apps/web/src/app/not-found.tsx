@@ -10,7 +10,7 @@ export default function NotFound() {
       <EmptyState
         icon={BookXIcon}
         title="This page isn’t on the shelf"
-        description="The book may have been removed, or the link is wrong."
+        description="It may have been removed, or the link is wrong."
         action={
           <Link href="/books" className={buttonVariants()}>
             Browse books

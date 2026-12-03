@@ -88,6 +88,7 @@ function BookForm({ book, onDone }: { book?: OwnBook; onDone: () => void }) {
             name="photoUrl"
             label="Cover photo link"
             type="url"
+            autoComplete="url"
             inputMode="url"
             placeholder="https://"
             description="Optional: paste a link or upload a photo. Without one we draw a cover."
