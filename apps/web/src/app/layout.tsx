@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import { Fraunces, Inter } from 'next/font/google';
+import { Golos_Text, Literata } from 'next/font/google';
 import { Providers } from '@/components/providers';
 import { SiteHeader } from '@/components/site-header';
 import './globals.css';
 
-const inter = Inter({ variable: '--font-inter', subsets: ['latin', 'cyrillic'] });
-const fraunces = Fraunces({ variable: '--font-fraunces', subsets: ['latin'] });
+// Both have Cyrillic, so Ukrainian titles and names don't fall back to a system font.
+const golos = Golos_Text({ variable: '--font-golos', subsets: ['latin', 'cyrillic'] });
+const literata = Literata({ variable: '--font-literata', subsets: ['latin', 'cyrillic'], axes: ['opsz'] });
 
 export const metadata: Metadata = {
   title: { default: 'BookSwap', template: '%s · BookSwap' },
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="en" className={`${golos.variable} ${literata.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <Providers>
           <SiteHeader />
