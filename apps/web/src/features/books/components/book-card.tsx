@@ -14,24 +14,33 @@ interface BookCardProps {
   /** Extra controls (a menu) shown over the cover. */
   actions?: ReactNode;
   isAboveFold?: boolean;
+  /** Position in the grid; staggers the card's fade-in. */
+  index?: number;
 }
+
+/** Only the first cards are staggered, so the last one never waits long. */
+const MAX_STAGGERED_CARDS = 12;
+const STAGGER_STEP_MS = 30;
 
 /** Cards in the grid's first row at its widest (6 columns); see `isAboveFold`. */
 export const ABOVE_FOLD_CARDS = 6;
 
-export function BookCard({ book, showOwner = true, actions, isAboveFold = false }: BookCardProps) {
+export function BookCard({ book, showOwner = true, actions, isAboveFold = false, index = 0 }: BookCardProps) {
   return (
-    <article className="group relative flex flex-col gap-3">
+    <article
+      className="group relative flex flex-col gap-3 duration-300 ease-out fill-mode-both motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1"
+      style={{ animationDelay: `${Math.min(index, MAX_STAGGERED_CARDS - 1) * STAGGER_STEP_MS}ms` }}
+    >
       <Link href={`/books/${book.id}`} className="flex flex-col gap-3 rounded-lg outline-offset-4">
         <BookCover
           book={book}
           sizes={COVER_SIZES}
           isDecorative
           isAboveFold={isAboveFold}
-          className="shadow-xs transition duration-150 ease-out group-hover:shadow-md motion-safe:group-hover:-translate-y-1"
+          className="shadow-xs transition duration-150 ease-out group-hover:shadow-md group-has-focus-visible:shadow-md motion-safe:group-hover:-translate-y-1 motion-safe:group-has-focus-visible:-translate-y-1"
         />
         <div className="space-y-0.5">
-          <h2 className="line-clamp-2 font-sans text-sm leading-snug font-semibold tracking-normal transition-colors group-hover:text-primary">
+          <h2 className="line-clamp-2 font-sans text-sm leading-snug font-semibold tracking-normal transition-colors group-hover:text-primary group-has-focus-visible:text-primary">
             {book.name}
           </h2>
           <p className="line-clamp-1 text-sm text-muted-foreground">{book.author}</p>
