@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# generated
+apps/api/src/generated/
+
+# env: only the example is committed
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log
+*.pem

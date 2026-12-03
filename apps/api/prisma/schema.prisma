@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  /// Stored trimmed, NFC-normalised and lower-cased.
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         Role     @default(USER)
+  avatarUrl    String?  @map("avatar_url")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  books            Book[]
+  sentRequests     ExchangeRequest[] @relation("requester")
+  receivedRequests ExchangeRequest[] @relation("owner")
+
+  @@map("users")
+}
+
+model Book {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  author    String
+  photoUrl  String?  @map("photo_url")
+  ownerId   String   @map("owner_id") @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  exchangeRequests ExchangeRequest[]
+
+  @@index([ownerId, createdAt])
+  @@index([name, id])
+  @@map("books")
+}
+
+model ExchangeRequest {
+  id          String    @id @default(uuid()) @db.Uuid
+  bookId      String    @map("book_id") @db.Uuid
+  book        Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  requesterId String    @map("requester_id") @db.Uuid
+  requester   User      @relation("requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  /// Denormalised from the book: the owner's inbox is one indexed query.
+  ownerId     String    @map("owner_id") @db.Uuid
+  owner       User      @relation("owner", fields: [ownerId], references: [id], onDelete: Cascade)
+  readAt      DateTime? @map("read_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  @@unique([requesterId, bookId])
+  @@index([ownerId, createdAt])
+  @@map("exchange_requests")
+}
+
+/// Shape required by @nestjs/authentication's RefreshTokenStore. Ids are SHA-256 hashes of the tokens.
+model RefreshToken {
+  id              String    @id
+  familyId        String    @map("family_id")
+  userId          String    @map("user_id")
+  createdAt       DateTime  @map("created_at") @db.Timestamptz
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz
+  familyExpiresAt DateTime  @map("family_expires_at") @db.Timestamptz
+  usedAt          DateTime? @map("used_at") @db.Timestamptz
+  revoked         Boolean   @default(false)
+  claims          Json?
+
+  @@index([familyId])
+  @@index([userId])
+  @@index([familyExpiresAt])
+  @@map("refresh_tokens")
+}
