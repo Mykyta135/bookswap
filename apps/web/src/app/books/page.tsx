@@ -6,7 +6,12 @@ import { EmptyState } from '@/components/empty-state';
 import { PageContainer, PageHeader } from '@/components/page-header';
 import { PaginationNav } from '@/components/pagination-nav';
 import { buttonVariants } from '@/components/ui/button';
-import { BookCard, BookGrid, BookGridSkeleton } from '@/features/books/components/book-card';
+import {
+  ABOVE_FOLD_CARDS,
+  BookCard,
+  BookGrid,
+  BookGridSkeleton,
+} from '@/features/books/components/book-card';
 import { BookSearchToolbar } from '@/features/books/components/book-search-toolbar';
 import { BOOKS_PAGE_SIZE, loadBookSearchParams, serializeBookSearch } from '@/features/books/search-params';
 import { getServerApi } from '@/lib/api/server';
@@ -80,8 +85,8 @@ async function BookResults({ searchParams }: Pick<PageProps<'/books'>, 'searchPa
         {search.q && ` for “${search.q}”`}
       </p>
       <BookGrid>
-        {items.map((book) => (
-          <BookCard key={book.id} book={book} />
+        {items.map((book, index) => (
+          <BookCard key={book.id} book={book} isAboveFold={index < ABOVE_FOLD_CARDS} />
         ))}
       </BookGrid>
       <PaginationNav

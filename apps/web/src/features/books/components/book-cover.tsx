@@ -27,14 +27,23 @@ interface BookCoverProps {
   book: { id: string; name: string; author: string; photoUrl: string | null };
   /** `sizes` for the image, matching the layout it sits in. */
   sizes: string;
-  /** Load early: for the largest cover above the fold. */
+  /** Load early: for the one largest cover on a page (the details page). */
   preload?: boolean;
+  /** In the first row of a grid: which card is the largest paint depends on the screen, so load them all now. */
+  isAboveFold?: boolean;
   /** Next to a visible title (a card): screen readers would otherwise read the name twice. */
   isDecorative?: boolean;
   className?: string;
 }
 
-export function BookCover({ book, sizes, preload = false, isDecorative = false, className }: BookCoverProps) {
+export function BookCover({
+  book,
+  sizes,
+  preload = false,
+  isAboveFold = false,
+  isDecorative = false,
+  className,
+}: BookCoverProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const photoUrl = book.photoUrl !== failedUrl ? book.photoUrl : null;
 
@@ -47,6 +56,7 @@ export function BookCover({ book, sizes, preload = false, isDecorative = false, 
           fill
           sizes={sizes}
           preload={preload}
+          loading={isAboveFold ? 'eager' : undefined}
           // Covers come from any host the owner links to, so they can't go through the image optimizer.
           unoptimized
           className="object-cover"

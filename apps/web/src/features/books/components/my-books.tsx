@@ -16,7 +16,7 @@ import {
 import type { OwnBook } from '@/lib/api/types';
 import { pluralize } from '@/lib/format';
 import { useMyBooks } from '../api';
-import { BookCard, BookGrid, BookGridSkeleton } from './book-card';
+import { ABOVE_FOLD_CARDS, BookCard, BookGrid, BookGridSkeleton } from './book-card';
 import { BookFormDialog } from './book-form-dialog';
 import { DeleteBookDialog } from './delete-book-dialog';
 
@@ -67,11 +67,12 @@ export function MyBooks() {
       ) : (
         <>
           <BookGrid>
-            {data.items.map((book) => (
+            {data.items.map((book, index) => (
               <BookCard
                 key={book.id}
                 book={book}
                 showOwner={false}
+                isAboveFold={index < ABOVE_FOLD_CARDS}
                 actions={
                   <DropdownMenu>
                     <DropdownMenuTrigger
