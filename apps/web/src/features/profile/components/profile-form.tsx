@@ -8,6 +8,7 @@ import { FormTextField } from '@/components/form-text-field';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { UserAvatar } from '@/components/user-avatar';
+import { ImageUploadButton } from '@/features/uploads/components/image-upload-button';
 import type { User } from '@/lib/api/types';
 import { useUpdateProfile } from '../api';
 import { profileSchema, type ProfileValues } from '../schemas';
@@ -54,7 +55,11 @@ export function ProfileForm({ user }: { user: User }) {
           type="url"
           inputMode="url"
           placeholder="https://"
-          description="Optional. Without one we show your initials."
+          description="Optional: paste a link or upload a photo. Without one we show your initials."
+        />
+        <ImageUploadButton
+          label="Upload a photo"
+          onUploaded={(url) => form.setValue('avatarUrl', url, { shouldDirty: true, shouldValidate: true })}
         />
         <FormAlert message={updateProfile.error?.message} />
       </FieldGroup>

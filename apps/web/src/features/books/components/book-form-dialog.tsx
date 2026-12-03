@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { FieldGroup } from '@/components/ui/field';
+import { ImageUploadButton } from '@/features/uploads/components/image-upload-button';
 import type { OwnBook } from '@/lib/api/types';
 import { useCreateBook, useUpdateBook } from '../api';
 import { bookSchema, type BookValues } from '../schemas';
@@ -89,7 +90,11 @@ function BookForm({ book, onDone }: { book?: OwnBook; onDone: () => void }) {
             type="url"
             inputMode="url"
             placeholder="https://"
-            description="Optional. Without a photo we draw a cover."
+            description="Optional: paste a link or upload a photo. Without one we draw a cover."
+          />
+          <ImageUploadButton
+            label="Upload a photo"
+            onUploaded={(url) => form.setValue('photoUrl', url, { shouldDirty: true, shouldValidate: true })}
           />
           <FormAlert message={mutation.error?.message} />
         </FieldGroup>
