@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
+import { OnOutboxMessage } from '@nestjs/outbox';
 import type { JobsOptions, Queue } from 'bullmq';
 
 export const EMAILS_QUEUE = 'emails';
 export const EXCHANGE_REQUEST_JOB = 'exchange-request';
+/** Outbox topic, added in the transaction that saves the request. */
+export const EXCHANGE_REQUEST_CREATED = 'exchange-request.created';
 
 /** Ids only: the worker reads current data when it runs (a renamed book, a changed address). */
 export interface ExchangeRequestJob {
@@ -23,8 +26,12 @@ const jobOptions = {
 export class ExchangeRequestJobs {
   constructor(@InjectQueue(EMAILS_QUEUE) private readonly queue: Queue<ExchangeRequestJob>) {}
 
-  async notifyOwner(requestId: string): Promise<void> {
-    // The job id makes a second add of the same request a no-op.
+  /**
+   * Moves a committed request from the outbox to the email queue. While Redis is down this throws
+   * and the outbox retries. No inbox: the job id already makes a repeated delivery a no-op.
+   */
+  @OnOutboxMessage(EXCHANGE_REQUEST_CREATED, { consumer: 'exchange-request-email', inbox: false })
+  async notifyOwner({ requestId }: ExchangeRequestJob): Promise<void> {
     await this.queue.add(
       EXCHANGE_REQUEST_JOB,
       { requestId },

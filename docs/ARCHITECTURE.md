@@ -41,6 +41,7 @@ community libraries:
 | Authorisation        | `@nestjs/authorization` (or a small `RolesGuard`) | `ADMIN` / `USER`                                                                                                                                                                                                   |
 | Email                | `@nestjs/mail`                                    | mail classes with an `html` template tag that escapes every value, plus SMTP transport                                                                                                                             |
 | Queue                | `@nestjs/bullmq`                                  | emails sent in the background with retries and backoff                                                                                                                                                             |
+| Outbox               | `@nestjs/outbox`                                  | the email message commits in the same transaction as the exchange request, then a relay hands it to the queue, retrying while Redis is down                                                                        |
 | Files                | `@nestjs/storage`                                 | `S3Disk` (SeaweedFS locally, R2/S3 in prod). `uploadToDisk()` detects the type from magic bytes, enforces the size limit and generates the key                                                                     |
 | Security headers     | `app.useSecurityHeaders()`                        | Helmet defaults without the helmet package                                                                                                                                                                         |
 | Logs                 | `ConsoleLogger({ json, redact })`                 | JSON in prod; passwords and tokens masked at any depth; trace id on every request line (Observe SDK)                                                                                                               |
@@ -256,9 +257,9 @@ sequenceDiagram
   API->>DB: load book (404 if missing)
   API-->>U: 403 if book.ownerId == me
   API->>DB: count my books (422 "add a book first" if 0)
-  API->>DB: insert ExchangeRequest (409 if unique violated)
-  API->>Q: add job send-exchange-request {requestId}
+  API->>DB: one transaction: insert ExchangeRequest (409 if unique violated) + outbox message
   API-->>U: 201
+  API->>Q: outbox relay adds job {requestId} (retried while Redis is down)
   Q->>DB: load requester, owner, requester's books
   Q->>Mail: email to owner (Reply-To: requester)
 ```

@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
 import request from 'supertest';
+import { EMAILS_QUEUE } from '../src/exchange-requests/exchange-request.jobs.js';
 import {
   bearer,
   createBook,
@@ -43,6 +46,22 @@ describe('exchange requests', () => {
     expect(mail.html).toContain('Frank Herbert');
     expect(mail.html).not.toContain('<script>');
     expect(JSON.stringify(mail.message.replyTo)).toContain(requester.email);
+  });
+
+  it('still emails the owner when the queue is down at the moment the request is saved', async () => {
+    const owner = await registerUser(app);
+    const requester = await registerUser(app);
+    const wanted = await createBook(app, owner);
+    await createBook(app, requester);
+    const queue = app.get<Queue>(getQueueToken(EMAILS_QUEUE));
+    const add = vi.spyOn(queue, 'add').mockRejectedValueOnce(new Error('Connection is closed'));
+
+    await requestExchange(requester, wanted.id).expect(201);
+
+    // The outbox retries after about a second, and this time the queue takes the job.
+    await eventually(() => sentMails(app).find({ to: owner.email }), 10_000);
+    expect(add).toHaveBeenCalledTimes(2);
+    add.mockRestore();
   });
 
   it('refuses a request for your own book (403)', async () => {
