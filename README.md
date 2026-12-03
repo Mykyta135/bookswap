@@ -93,12 +93,12 @@ docs/    ARCHITECTURE.md (design, decisions, testing strategy) · DESIGN.md (UI 
   under a race, and search uses `pg_trgm` indexes rather than a separate search service.
 - **Uploads are checked by content.** The file type comes from its magic bytes, not its name, with
   a 5 MB cap. Files go to S3-compatible storage: SeaweedFS locally, and the same code works with S3
-  or R2.
+  or R2. A BullMQ job scheduler deletes images that are over a day old and that no book or profile
+  links to. It runs every 6 hours, once across all instances.
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Not done yet
 
-- **Cleanup of orphaned uploads** (an image uploaded but never attached to a book or profile).
 - **Shared refresh deduplication.** It is in-memory per web instance; running several instances
   needs Redis for it.
