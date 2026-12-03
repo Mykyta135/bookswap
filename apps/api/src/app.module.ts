@@ -7,6 +7,7 @@ import { createObserveModule } from '@nestjs/observe';
 import { ThrottlerGuard, ThrottlerModule, minutes, normalizeIp } from '@nestjs/throttler';
 import { accountEmail } from './auth/account-email.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BooksModule } from './books/books.module.js';
 import { envSchema, type Env } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -23,19 +24,26 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'bookswap-api',
     }),
     ConfigModule.forRoot({ isGlobal: true, validationSchema: envSchema }),
-    ThrottlerModule.forRoot([
-      // Per IP address, on every route.
-      { name: 'default', ttl: minutes(1), limit: 100 },
-      // Per email + IP, wherever the body names an account: stops password guessing on one account
-      // without locking out everyone behind the same office IP.
-      {
-        name: 'account',
-        ttl: minutes(15),
-        limit: 5,
-        skipIf: (context) => !accountEmail(context.switchToHttp().getRequest()),
-        getTracker: (request) => `${accountEmail(request)}|${normalizeIp(request.ip)}`,
-      },
-    ]),
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        // The e2e suite signs up dozens of users from one IP within seconds.
+        skipIf: () => config.get('NODE_ENV', { infer: true }) === 'test',
+        throttlers: [
+          // Per IP address, on every route.
+          { name: 'default', ttl: minutes(1), limit: 100 },
+          // Per email + IP, wherever the body names an account: stops password guessing on one account
+          // without locking out everyone behind the same office IP.
+          {
+            name: 'account',
+            ttl: minutes(15),
+            limit: 5,
+            skipIf: (context) => !accountEmail(context.switchToHttp().getRequest()),
+            getTracker: (request) => `${accountEmail(request)}|${normalizeIp(request.ip)}`,
+          },
+        ],
+      }),
+    }),
     // Authentication before authorization: its guard sets request.user, which policies read.
     AuthenticationModule.forRootAsync({
       inject: [ConfigService],
@@ -54,6 +62,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PrismaModule,
     HealthModule,
     AuthModule,
+    BooksModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },

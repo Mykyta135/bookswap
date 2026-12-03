@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
+import { PrismaService } from '../../src/prisma/prisma.service.js';
 
 /** The real application (guards, pipes, Postgres), as main.ts builds it, minus the HTTP listener. */
 export async function createTestApp(): Promise<INestApplication> {
@@ -32,3 +33,29 @@ export async function registerUser(app: INestApplication, name = 'Test User'): P
 }
 
 export const bearer = (user: SignedInUser) => ({ Authorization: `Bearer ${user.accessToken}` });
+
+/** There is no public way to become an admin, by design: tests set the role in the database. */
+export async function registerAdmin(app: INestApplication): Promise<SignedInUser> {
+  const admin = await registerUser(app, 'Admin');
+  await app.get(PrismaService).user.update({ where: { id: admin.id }, data: { role: 'ADMIN' } });
+  return admin;
+}
+
+export interface CreatedBook {
+  id: string;
+  name: string;
+  author: string;
+}
+
+export async function createBook(
+  app: INestApplication,
+  owner: SignedInUser,
+  book: { name: string; author: string } = { name: `Book ${randomUUID()}`, author: 'Test Author' },
+): Promise<CreatedBook> {
+  const response = await request(app.getHttpServer())
+    .post('/me/books')
+    .set(bearer(owner))
+    .send(book)
+    .expect(201);
+  return response.body as CreatedBook;
+}
