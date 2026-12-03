@@ -24,5 +24,9 @@ export function toApiError(status: number, body: unknown): ApiError {
   return new ApiError(status, Array.isArray(message) ? message.join('. ') : message);
 }
 
+// `fetch` rejects with a technical TypeError when nothing answers. 503 keeps it retryable.
+export const toNetworkError = () =>
+  new ApiError(503, 'Can’t reach the server. Check your connection and try again.');
+
 export const isApiError = (error: unknown, status?: number): error is ApiError =>
   error instanceof ApiError && (status === undefined || error.status === status);

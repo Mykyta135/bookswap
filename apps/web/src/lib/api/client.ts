@@ -1,8 +1,9 @@
 import createClient from 'openapi-fetch';
-import { ApiError, toApiError } from './errors';
+import { ApiError, toApiError, toNetworkError } from './errors';
 import type { paths } from './schema';
 
 export const api = createClient<paths>({ baseUrl: '/api' });
+api.use({ onError: () => toNetworkError() });
 
 interface ApiResult<T> {
   data?: T;
