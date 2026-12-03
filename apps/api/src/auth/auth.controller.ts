@@ -1,12 +1,16 @@
 import { Body, Controller, Get, HttpCode, Logger, Post, UnauthorizedException } from '@nestjs/common';
 import { CurrentUser, Public, TokenService } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
+import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { SkipThrottle, Throttle, hours, minutes } from '@nestjs/throttler';
 import type { User } from '../users/user.js';
+import { userSchema } from '../users/user.schemas.js';
 import {
+  authResponseSchema,
   loginSchema,
   refreshTokenSchema,
   registerSchema,
+  tokenPairSchema,
   type LoginDto,
   type RefreshTokenDto,
   type RegisterDto,
@@ -27,6 +31,7 @@ export class AuthController {
   @SkipThrottle({ account: true })
   @Throttle({ default: { limit: 10, ttl: hours(1) } })
   @Post('register')
+  @ApiCreatedResponse({ standardSchema: authResponseSchema })
   async register(@Body({ schema: registerSchema }) body: RegisterDto) {
     const user = await this.credentialsService.register(body);
     return { user, ...(await this.issueTokens(user)) };
@@ -36,6 +41,7 @@ export class AuthController {
   @Throttle({ default: { limit: 30, ttl: minutes(15) }, account: { limit: 5, ttl: minutes(15) } })
   @Post('login')
   @HttpCode(200)
+  @ApiOkResponse({ standardSchema: authResponseSchema })
   async login(@Body({ schema: loginSchema }) body: LoginDto) {
     const user = await this.credentialsService.verify(body.email, body.password);
     if (!user) {
@@ -50,6 +56,7 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(200)
+  @ApiOkResponse({ standardSchema: tokenPairSchema })
   refresh(@Body({ schema: refreshTokenSchema }) body: RefreshTokenDto) {
     return this.tokenService.refresh(body.refreshToken);
   }
@@ -64,6 +71,7 @@ export class AuthController {
 
   @Get('me')
   @Can.Anyone()
+  @ApiOkResponse({ standardSchema: userSchema })
   me(@CurrentUser() user: User) {
     return user;
   }
