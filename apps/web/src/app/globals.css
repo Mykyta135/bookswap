@@ -2,6 +2,12 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
+/*
+ * The app is light-only. Tailwind's default `dark:` follows the OS setting, which mixed the shadcn
+ * primitives' dark styles into the light theme on dark-mode machines; tie it to a `.dark` class we never set.
+ */
+@custom-variant dark (&:is(.dark *));
+
 @theme inline {
   --font-sans: var(--font-golos);
   --font-heading: var(--font-literata);
