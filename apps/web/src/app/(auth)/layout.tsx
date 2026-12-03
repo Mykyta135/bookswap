@@ -1,5 +1,4 @@
-import { Suspense, type ReactNode } from 'react';
-import { RedirectSignedIn } from '@/features/auth/components/redirect-signed-in';
+import type { ReactNode } from 'react';
 import { GeneratedCover } from '@/features/books/components/book-cover';
 
 const COLLAGE = [
@@ -14,9 +13,6 @@ const COLLAGE = [
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid flex-1 lg:grid-cols-2">
-      <Suspense>
-        <RedirectSignedIn />
-      </Suspense>
       <div className="flex items-center justify-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-sm">{children}</div>
       </div>

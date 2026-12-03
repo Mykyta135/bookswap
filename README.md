@@ -97,7 +97,6 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Not done yet
 
-- **Password reset** (`/forgot-password`).
 - **Transactional outbox** for exchange emails. If Redis is down right after the request is saved,
   that email is lost.
 - **Cleanup of orphaned uploads** (an image uploaded but never attached to a book or profile).
