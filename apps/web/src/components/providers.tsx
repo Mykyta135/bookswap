@@ -47,7 +47,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <NuqsAdapter>{children}</NuqsAdapter>
-      <Toaster position="bottom-right" />
+      {/* Top, because on phones a full-width bottom toast covers the action buttons that triggered it. */}
+      <Toaster position="top-center" />
     </QueryClientProvider>
   );
 }

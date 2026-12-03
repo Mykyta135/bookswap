@@ -37,10 +37,8 @@ export function ExchangeRequestButton({ bookId, ownerName }: ExchangeRequestButt
           disabled={request.isPending}
           onClick={() =>
             request.mutate(undefined, {
-              onSuccess: () =>
-                toast.success(
-                  `Request sent. ${ownerName} will get an email with your books and your address.`,
-                ),
+              // The note under the button already says what the email contains.
+              onSuccess: () => toast.success(`Request sent to ${ownerName}.`),
             })
           }
         >
