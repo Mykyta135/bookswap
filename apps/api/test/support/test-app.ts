@@ -1,16 +1,40 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
+import { InMemoryMailTransport, MailTransport } from '@nestjs/mail';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 
-/** The real application (guards, pipes, Postgres), as main.ts builds it, minus the HTTP listener. */
+/**
+ * The real application (guards, pipes, Postgres, Redis queue), as main.ts builds it, minus the HTTP
+ * listener. Mail goes to an in-memory transport the tests can read.
+ */
 export async function createTestApp(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(MailTransport)
+    .useValue(new InMemoryMailTransport())
+    .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   await app.init();
   return app;
+}
+
+export const sentMails = (app: INestApplication) => app.get<InMemoryMailTransport>(MailTransport);
+
+/** Polls until `check` returns a value: the queue worker sends asynchronously. */
+export async function eventually<T>(check: () => T | undefined, timeoutMs = 5_000): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = check();
+    if (value !== undefined) {
+      return value;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`Condition not met within ${timeoutMs} ms`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
 }
 
 export const uniqueEmail = (prefix = 'user') => `${prefix}-${randomUUID()}@example.com`;

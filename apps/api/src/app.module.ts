@@ -1,7 +1,9 @@
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
+import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { MailModule } from '@nestjs/mail';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { ThrottlerGuard, ThrottlerModule, minutes, normalizeIp } from '@nestjs/throttler';
@@ -9,7 +11,9 @@ import { accountEmail } from './auth/account-email.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BooksModule } from './books/books.module.js';
 import { envSchema, type Env } from './config/env.schema.js';
+import { ExchangeRequestsModule } from './exchange-requests/exchange-requests.module.js';
 import { HealthModule } from './health/health.module.js';
+import { createMailOptions } from './mail/mail.config.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -59,10 +63,18 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     // Deny by default: a route without @Can(), @Can.Anyone() or @Public() is closed.
     AuthorizationModule.forRoot(),
+    MailModule.forRootAsync({ inject: [ConfigService], useFactory: createMailOptions }),
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        connection: { url: config.get('REDIS_URL', { infer: true }) },
+      }),
+    }),
     PrismaModule,
     HealthModule,
     AuthModule,
     BooksModule,
+    ExchangeRequestsModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
