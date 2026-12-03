@@ -1,16 +1,16 @@
 import {
   ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
+import { Outbox } from '@nestjs/outbox';
 import { paginate, skipTake, type Paginated, type PaginationQuery } from '../common/pagination.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { User } from '../users/user.js';
-import { ExchangeRequestJobs } from './exchange-request.jobs.js';
+import { EXCHANGE_REQUEST_CREATED } from './exchange-request.jobs.js';
 import { ExchangeRequestPolicy } from './exchange-request.policy.js';
 
 const incomingRequestSelect = {
@@ -25,12 +25,10 @@ export type IncomingRequest = Prisma.ExchangeRequestGetPayload<{ select: typeof 
 
 @Injectable()
 export class ExchangeRequestsService {
-  private readonly logger = new Logger(ExchangeRequestsService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly authorizationService: AuthorizationService,
-    private readonly jobs: ExchangeRequestJobs,
+    private readonly outbox: Outbox<Prisma.TransactionClient>,
   ) {}
 
   async create(requester: User, bookId: string) {
@@ -45,14 +43,13 @@ export class ExchangeRequestsService {
       throw new UnprocessableEntityException('Add at least one book of your own to offer in exchange');
     }
 
-    const request = await this.insert(requester.id, bookId, book.ownerId);
-    try {
-      await this.jobs.notifyOwner(request.id);
-    } catch (error) {
-      // The request is saved and visible in the owner's profile; only the email is late.
-      // A transactional outbox would close this gap (docs/ARCHITECTURE.md, next steps).
-      this.logger.error('Could not queue the exchange request email', { requestId: request.id, error });
-    }
+    // The email message commits with the request or not at all, so a Redis outage only delays it.
+    const request = await this.prisma.$transaction(async (tx) => {
+      const created = await this.insert(tx, requester.id, bookId, book.ownerId);
+      await this.outbox.add(tx, { topic: EXCHANGE_REQUEST_CREATED, payload: { requestId: created.id } });
+      return created;
+    });
+    this.outbox.notify();
     return request;
   }
 
@@ -89,9 +86,9 @@ export class ExchangeRequestsService {
     }
   }
 
-  private async insert(requesterId: string, bookId: string, ownerId: string) {
+  private async insert(tx: Prisma.TransactionClient, requesterId: string, bookId: string, ownerId: string) {
     try {
-      return await this.prisma.exchangeRequest.create({
+      return await tx.exchangeRequest.create({
         data: { requesterId, bookId, ownerId },
         select: { id: true, bookId: true, createdAt: true },
       });

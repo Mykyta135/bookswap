@@ -4,6 +4,8 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MailModule } from '@nestjs/mail';
+import { OutboxModule, OutboxStorage } from '@nestjs/outbox';
+import { fromPrisma, PostgresOutboxStore } from '@nestjs/outbox/postgres';
 import { StorageModule } from '@nestjs/storage';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
@@ -18,6 +20,7 @@ import { ExchangeRequestsModule } from './exchange-requests/exchange-requests.mo
 import { HealthModule } from './health/health.module.js';
 import { createMailOptions } from './mail/mail.config.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { PrismaService } from './prisma/prisma.service.js';
 import { createStorageOptions } from './uploads/storage.config.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 
@@ -78,6 +81,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         connection: { url: config.get('REDIS_URL', { infer: true }) },
       }),
     }),
+    // Default retries (20 attempts, 30 to 60 minutes in all) outlast a Redis restart.
+    OutboxModule.forRoot(),
     PrismaModule,
     HealthModule,
     AuthModule,
@@ -87,6 +92,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UploadsModule,
   ],
   providers: [
+    {
+      // Outbox messages commit with our rows, in the nest_outbox schema (created by a Prisma migration).
+      provide: PostgresOutboxStore,
+      inject: [PrismaService, OutboxStorage],
+      useFactory: (prisma: PrismaService, storage: OutboxStorage) =>
+        new PostgresOutboxStore({ executor: fromPrisma(prisma) }, storage),
+    },
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
     { provide: APP_GUARD, useClass: ThrottlerGuard },

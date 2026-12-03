@@ -83,8 +83,10 @@ docs/    ARCHITECTURE.md (design, decisions, testing strategy) · DESIGN.md (UI 
   set httpOnly cookies and forward calls to the API with a Bearer header. The API itself stays a
   plain Bearer-JWT API, ready for a mobile client. Refresh tokens rotate, and reusing one revokes the
   whole family.
-- **The request never waits for SMTP.** Exchange emails go through a BullMQ queue with retries, so a
-  slow mail server can't fail or slow down `POST /exchange-requests`.
+- **The request never waits for SMTP, and its email is never lost.** Exchange emails go through a
+  BullMQ queue with retries, so a slow mail server can't fail or slow down `POST /exchange-requests`.
+  The email is first saved through a transactional outbox in the same transaction as the request, so
+  a Redis outage at that moment only delays it.
 - **One contract.** The API's zod schemas validate input, type the handlers and generate the
   OpenAPI spec; the web client is generated from that spec, so the frontend and backend can't drift.
 - **Rules are enforced in the database too.** A unique index stops duplicate exchange requests even
@@ -97,8 +99,6 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Not done yet
 
-- **Transactional outbox** for exchange emails. If Redis is down right after the request is saved,
-  that email is lost.
 - **Cleanup of orphaned uploads** (an image uploaded but never attached to a book or profile).
 - **Shared refresh deduplication.** It is in-memory per web instance; running several instances
   needs Redis for it.
