@@ -1,5 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
+import { getDiskToken, type StorageDisk } from '@nestjs/storage';
 import request from 'supertest';
+import { OrphanedUploads } from '../src/uploads/orphaned-uploads.js';
+import { IMAGES_DISK } from '../src/uploads/storage.config.js';
 import { TEST_IMAGES_URL, bearer, createTestApp, registerUser } from './support/test-app.js';
 
 const PNG = Buffer.from(
@@ -57,5 +60,35 @@ describe('image uploads', () => {
       .expect(413);
 
     await http().post('/uploads/images').set(bearer(user)).expect(400);
+  });
+
+  it('deletes old images that no book or profile links to, and keeps the linked ones', async () => {
+    const user = await registerUser(app);
+    const upload = async (): Promise<string> => {
+      const response = await http()
+        .post('/uploads/images')
+        .set(bearer(user))
+        .attach('file', PNG, 'image.png');
+      expect(response.status).toBe(201);
+      return response.body.url;
+    };
+    const [cover, avatar, orphan] = [await upload(), await upload(), await upload()];
+    await http()
+      .post('/me/books')
+      .set(bearer(user))
+      .send({ name: 'Linked', author: 'Someone', photoUrl: cover })
+      .expect(201);
+    await http().patch('/me').set(bearer(user)).send({ avatarUrl: avatar }).expect(200);
+    const images = app.get<StorageDisk>(getDiskToken(IMAGES_DISK));
+    const keyOf = (url: string) => url.slice(TEST_IMAGES_URL.length + 1);
+
+    // Nothing is old enough yet: a fresh upload may still be on its way to a save.
+    await app.get(OrphanedUploads).deleteStoredBefore(new Date(Date.now() - 60_000));
+    expect(await images.exists(keyOf(orphan))).toBe(true);
+
+    await app.get(OrphanedUploads).deleteStoredBefore(new Date(Date.now() + 1_000));
+    expect(await images.exists(keyOf(orphan))).toBe(false);
+    expect(await images.exists(keyOf(cover))).toBe(true);
+    expect(await images.exists(keyOf(avatar))).toBe(true);
   });
 });
