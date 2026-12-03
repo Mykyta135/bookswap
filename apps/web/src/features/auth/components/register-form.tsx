@@ -1,18 +1,16 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { FormAlert } from '@/components/form-alert';
 import { FormTextField } from '@/components/form-text-field';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { useRegister } from '../api';
-import { registerSchema, safeRedirectPath, type RegisterValues } from '../schemas';
+import { registerSchema, type RegisterValues } from '../schemas';
 
 export function RegisterForm() {
-  const redirectTo = safeRedirectPath(useSearchParams().get('next'));
-  const register = useRegister(redirectTo);
+  const register = useRegister();
   const form = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { name: '', email: '', password: '' },

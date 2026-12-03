@@ -22,7 +22,16 @@ const getBook = cache(async (id: string) => {
 
 export async function generateMetadata({ params }: PageProps<'/books/[id]'>): Promise<Metadata> {
   const { data: book } = await getBook((await params).id);
-  return book ? { title: book.name } : {};
+  if (!book) {
+    return {};
+  }
+  const description = `${book.name} by ${book.author}, shared by ${book.owner.name}. Ask for a swap on BookSwap.`;
+  return {
+    title: book.name,
+    description,
+    // A shared link previews with the cover in chats and social posts.
+    openGraph: { title: book.name, description, ...(book.photoUrl && { images: [book.photoUrl] }) },
+  };
 }
 
 export default function BookPage({ params }: PageProps<'/books/[id]'>) {

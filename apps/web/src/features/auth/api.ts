@@ -2,7 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toApiError, toNetworkError } from '@/lib/api/errors';
 import type { User } from '@/lib/api/types';
-import type { LoginValues, RegisterValues } from './schemas';
+import { safeRedirectPath, type LoginValues, type RegisterValues } from './schemas';
+
+// Read when the sign-in succeeds, not while rendering: the forms then need no Suspense boundary,
+// render in the static shell and don't shift the page when they appear.
+const nextPathFromUrl = () => safeRedirectPath(new URLSearchParams(window.location.search).get('next'));
 
 // Sign-in routes belong to the BFF (they set cookies), so they are not in the generated API client.
 async function postSession(path: string, body?: unknown): Promise<Response> {
@@ -34,21 +38,21 @@ function useSessionChanged() {
   };
 }
 
-export function useLogin(redirectTo: string) {
+export function useLogin() {
   const onSessionChanged = useSessionChanged();
   return useMutation({
     mutationFn: (values: LoginValues) => signIn('/api/auth/login', values),
     meta: { hasInlineErrors: true },
-    onSuccess: () => onSessionChanged(redirectTo),
+    onSuccess: () => onSessionChanged(nextPathFromUrl()),
   });
 }
 
-export function useRegister(redirectTo: string) {
+export function useRegister() {
   const onSessionChanged = useSessionChanged();
   return useMutation({
     mutationFn: (values: RegisterValues) => signIn('/api/auth/register', values),
     meta: { hasInlineErrors: true },
-    onSuccess: () => onSessionChanged(redirectTo),
+    onSuccess: () => onSessionChanged(nextPathFromUrl()),
   });
 }
 

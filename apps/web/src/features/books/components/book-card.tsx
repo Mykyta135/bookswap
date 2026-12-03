@@ -13,9 +13,13 @@ interface BookCardProps {
   showOwner?: boolean;
   /** Extra controls (a menu) shown over the cover. */
   actions?: ReactNode;
+  isAboveFold?: boolean;
 }
 
-export function BookCard({ book, showOwner = true, actions }: BookCardProps) {
+/** Cards in the grid's first row at its widest (6 columns); see `isAboveFold`. */
+export const ABOVE_FOLD_CARDS = 6;
+
+export function BookCard({ book, showOwner = true, actions, isAboveFold = false }: BookCardProps) {
   return (
     <article className="group relative flex flex-col gap-3">
       <Link href={`/books/${book.id}`} className="flex flex-col gap-3 rounded-lg outline-offset-4">
@@ -23,12 +27,13 @@ export function BookCard({ book, showOwner = true, actions }: BookCardProps) {
           book={book}
           sizes={COVER_SIZES}
           isDecorative
+          isAboveFold={isAboveFold}
           className="shadow-xs transition duration-150 ease-out group-hover:shadow-md motion-safe:group-hover:-translate-y-1"
         />
         <div className="space-y-0.5">
-          <h3 className="line-clamp-2 font-sans text-sm leading-snug font-semibold tracking-normal transition-colors group-hover:text-primary">
+          <h2 className="line-clamp-2 font-sans text-sm leading-snug font-semibold tracking-normal transition-colors group-hover:text-primary">
             {book.name}
-          </h3>
+          </h2>
           <p className="line-clamp-1 text-sm text-muted-foreground">{book.author}</p>
         </div>
       </Link>
