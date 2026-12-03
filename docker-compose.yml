@@ -1,5 +1,5 @@
 # Local infrastructure. Development credentials only — never reused outside this machine.
-#   docker compose up -d          → postgres, redis, mailpit (UI :8025), minio (console :9001)
+#   docker compose up -d          → postgres, redis, mailpit (UI :8025), s3 (:8333)
 name: bookswap
 
 services:
@@ -9,7 +9,8 @@ services:
       POSTGRES_USER: bookswap
       POSTGRES_PASSWORD: bookswap
       POSTGRES_DB: bookswap
-    ports: ['5432:5432']
+    # 5440 on the host: 5432/5433 are commonly taken by other local Postgres instances.
+    ports: ['5440:5432']
     volumes: [postgres-data:/var/lib/postgresql/data]
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U bookswap -d bookswap']
@@ -32,32 +33,24 @@ services:
     image: axllent/mailpit:latest
     ports: ['1025:1025', '8025:8025']
 
-  # S3-compatible object storage for book covers and avatars.
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ':9001'
-    environment:
-      MINIO_ROOT_USER: bookswap
-      MINIO_ROOT_PASSWORD: bookswap-dev-secret
-    ports: ['9000:9000', '9001:9001']
-    volumes: [minio-data:/data]
-    healthcheck:
-      test: ['CMD', 'mc', 'ready', 'local']
-      interval: 5s
-      timeout: 3s
-      retries: 10
+  # S3-compatible object storage for book covers and avatars (S3 API on :8333).
+  # Dev only: with no identities configured SeaweedFS allows anonymous access, so the bucket is
+  # publicly readable. Production uses R2/S3 with credentials and a public-read bucket policy.
+  # (MinIO is not used: it no longer publishes public container images.)
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: mini -dir=/data
+    ports: ['8333:8333']
+    volumes: [s3-data:/data]
 
-  # One-shot: creates the public-read `images` bucket, then exits.
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      minio: { condition: service_healthy }
-    entrypoint: >
-      sh -c "mc alias set local http://minio:9000 bookswap bookswap-dev-secret &&
-             mc mb --ignore-existing local/images &&
-             mc anonymous set download local/images"
+  # One-shot: creates the `images` bucket once the S3 API answers, then exits.
+  s3-init:
+    image: curlimages/curl:latest
+    depends_on: [s3]
+    restart: 'no'
+    entrypoint: ['sh', '-c', 'until curl -sf -X PUT http://s3:8333/images; do sleep 2; done']
 
 volumes:
   postgres-data:
   redis-data:
-  minio-data:
+  s3-data:

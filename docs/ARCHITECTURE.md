@@ -13,7 +13,7 @@ flowchart LR
   A -->|enqueue| R[(Redis 7)]
   R -->|BullMQ worker| M[mail processor]
   M -->|SMTP| MP[Mailpit<br/>dev inbox :8025]
-  A -->|S3 API| S3[(MinIO<br/>book covers, avatars)]
+  A -->|S3 API| S3[(SeaweedFS<br/>book covers, avatars)]
   B -->|GET cover| S3
 ```
 
@@ -24,7 +24,7 @@ flowchart LR
 | `postgres` | Primary store. `pg_trgm` GIN indexes for search                               | 5432        |
 | `redis`    | BullMQ queue: email sending is async, retried, does not block the request     | 6379        |
 | `mailpit`  | Catches all outgoing email in dev; UI to show the exchange email in the demo  | 8025 / 1025 |
-| `minio`    | S3-compatible storage for uploaded covers/avatars (same code works on AWS S3) | 9000 / 9001 |
+| `s3`       | S3-compatible storage for uploaded covers/avatars (same code works on AWS S3) | 8333        |
 
 `docker compose up -d` starts infra only; `docker compose --profile app up --build` starts the whole
 stack (one-shot `migrate` service runs `prisma migrate deploy` + seed before `api` starts).
@@ -41,7 +41,7 @@ community libraries:
 | Authorisation        | `@nestjs/authorization` (or a small `RolesGuard`) | `ADMIN` / `USER`                                                                                                                                                                                                   |
 | Email                | `@nestjs/mail`                                    | mail classes with an `html` template tag that escapes every value, plus SMTP transport                                                                                                                             |
 | Queue                | `@nestjs/bullmq`                                  | emails sent in the background with retries and backoff                                                                                                                                                             |
-| Files                | `@nestjs/storage`                                 | `S3Disk` (MinIO locally, R2/S3 in prod). `uploadToDisk()` detects the type from magic bytes, enforces the size limit and generates the key                                                                         |
+| Files                | `@nestjs/storage`                                 | `S3Disk` (SeaweedFS locally, R2/S3 in prod). `uploadToDisk()` detects the type from magic bytes, enforces the size limit and generates the key                                                                     |
 | Security headers     | `app.useSecurityHeaders()`                        | Helmet defaults without the helmet package                                                                                                                                                                         |
 | Logs                 | `ConsoleLogger({ json, redact })`                 | JSON in prod; passwords and tokens masked at any depth; trace id on every request line (Observe SDK)                                                                                                               |
 | Rate limits          | `@nestjs/throttler`                               | per IP, plus per email+IP on sign-in                                                                                                                                                                               |
@@ -270,7 +270,7 @@ Job: 5 attempts, exponential backoff; failed jobs stay in the failed set (inspec
 
 `photo` = URL **or** file. A file goes to `/uploads/images`. There `@nestjs/storage` `uploadToDisk()` checks
 the type from magic bytes (JPEG/PNG/WebP only, else 415) and the limit (5 MiB, else 413), and streams the
-file to the MinIO bucket `images` under a UUID key. The public URL is saved as `photoUrl`. User-supplied URLs are
+file to the S3 bucket `images` under a UUID key. The public URL is saved as `photoUrl`. User-supplied URLs are
 stored and rendered by the browser only — the server never fetches them (no SSRF).
 Trade-off: the bucket is public-read because covers are public catalogue content; avatars too.
 
@@ -289,17 +289,17 @@ Trade-off: the bucket is public-read because covers are public catalogue content
 
 ### 6.1 Observability & operations
 
-| Layer            | Choice                                                                                                                                                                                                    |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Logs             | Nest `ConsoleLogger`: JSON in prod, readable in dev. `redact` masks password, token and authorization fields at any depth. The Observe SDK adds a `traceId` to every line written during a request or job |
-| Errors / APM     | NestJS Observe (`@nestjs/observe`, scaffolded by `nest new`): traces, errors and job monitoring. It only sends data once `OBSERVE_APP_KEY` is set, so the reviewer runs the app without an account        |
-| Health           | `/health/live` (process up) and `/health/ready` (db + redis). Compose and Docker `HEALTHCHECK` use them                                                                                                   |
-| Queue visibility | Bull Board at `/admin/queues`, ADMIN-only: failed email jobs can be seen and retried                                                                                                                      |
-| Lifecycle        | `enableShutdownHooks()`: on SIGTERM the HTTP server stops, the BullMQ worker finishes its current job, and Prisma disconnects                                                                             |
-| Images           | multi-stage Dockerfiles, `node:22-alpine`, non-root user, `pnpm deploy --prod` for a slim runtime                                                                                                         |
-| CI               | GitHub Actions: lint → typecheck → test (Postgres service) → build → `docker build` for both apps (no push)                                                                                               |
-| Repo hygiene     | husky + lint-staged (eslint/prettier on staged files), commitlint (conventional commits), Dependabot (npm + actions, weekly)                                                                              |
-| Cloud mapping    | Postgres → Neon, Redis → Upstash, MinIO → Cloudflare R2, Mailpit → Resend SMTP, api → Railway, web → Vercel. Only env vars change, because the code talks to the S3 and SMTP protocols, not to vendors    |
+| Layer            | Choice                                                                                                                                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Logs             | Nest `ConsoleLogger`: JSON in prod, readable in dev. `redact` masks password, token and authorization fields at any depth. The Observe SDK adds a `traceId` to every line written during a request or job  |
+| Errors / APM     | NestJS Observe (`@nestjs/observe`, scaffolded by `nest new`): traces, errors and job monitoring. It only sends data once `OBSERVE_APP_KEY` is set, so the reviewer runs the app without an account         |
+| Health           | `/health/live` (process up) and `/health/ready` (db + redis). Compose and Docker `HEALTHCHECK` use them                                                                                                    |
+| Queue visibility | Bull Board at `/admin/queues`, ADMIN-only: failed email jobs can be seen and retried                                                                                                                       |
+| Lifecycle        | `enableShutdownHooks()`: on SIGTERM the HTTP server stops, the BullMQ worker finishes its current job, and Prisma disconnects                                                                              |
+| Images           | multi-stage Dockerfiles, `node:22-alpine`, non-root user, `pnpm deploy --prod` for a slim runtime                                                                                                          |
+| CI               | GitHub Actions: lint → typecheck → test (Postgres service) → build → `docker build` for both apps (no push)                                                                                                |
+| Repo hygiene     | husky + lint-staged (eslint/prettier on staged files), commitlint (conventional commits), Dependabot (npm + actions, weekly)                                                                               |
+| Cloud mapping    | Postgres → Neon, Redis → Upstash, SeaweedFS → Cloudflare R2, Mailpit → Resend SMTP, api → Railway, web → Vercel. Only env vars change, because the code talks to the S3 and SMTP protocols, not to vendors |
 
 Rejected for this size: Grafana/Loki/Prometheus stack, OpenTelemetry tracing, Kubernetes. JSON logs to stdout can be collected by any of them later without code changes.
 
@@ -311,7 +311,8 @@ Rejected for this size: Grafana/Loki/Prometheus stack, OpenTelemetry tracing, Ku
 3. **Refresh rotation from day one**: `@nestjs/authentication` provides it, and we only implement the
    Prisma store (one class).
 4. **BullMQ for email** — SMTP latency/outages must not fail or slow `POST /exchange-requests`; retries for free.
-5. **MinIO** — real object storage instead of `uploads/` on the container disk (lost on redeploy, can't scale).
+5. **Local S3 (SeaweedFS), not MinIO** — MinIO stopped publishing public images (quay.io answers 401), and a
+   dependency that can't be pulled breaks `docker compose up` for the reviewer. Real object storage instead of `uploads/` on the container disk (lost on redeploy, can't scale).
 6. **OpenAPI → generated client** — one source of truth for the contract; no hand-synced types.
 7. **No microservices / Kafka / k8s** — the brief grades "no excess"; one API + a worker queue is the right size.
 8. **Own JWT auth, not Clerk/Auth0/Supabase Auth** — the brief explicitly asks for `/register`, `/login`, JWT,
@@ -339,9 +340,9 @@ Not done on purpose: component snapshot tests, coverage targets, Prisma mocks.
 
 | Tier                 | Content                                                                                        | Target |
 | -------------------- | ---------------------------------------------------------------------------------------------- | ------ |
-| **0 — skeleton**     | monorepo, compose (pg, redis, mailpit, minio), Nest + Next scaffold, CI, env schema            | 12:15  |
+| **0 — skeleton**     | monorepo, compose (pg, redis, mailpit, s3), Nest + Next scaffold, CI, env schema               | 12:15  |
 | **1 — MVP**          | auth, books list/search/sort/pagination, details, my books CRUD, exchange + email, admin users | 16:30  |
-| **2 — brief extras** | /profile (edit, book count, incoming requests), /forgot-password, uploads to MinIO, seed       | 17:45  |
+| **2 — brief extras** | /profile (edit, book count, incoming requests), /forgot-password, uploads to S3, seed          | 17:45  |
 | **3 — polish**       | e2e tests for rules, README with screenshots, design pass at 375/1440, dark mode               | 18:30  |
 | —                    | push, record demo (register → add book → search → request → Mailpit → admin)                   | 19:00  |
 
