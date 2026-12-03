@@ -1,9 +1,13 @@
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { AuthorizationModule } from '@nestjs/authorization';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
-import { ThrottlerGuard, ThrottlerModule, minutes } from '@nestjs/throttler';
-import { envSchema } from './config/env.schema.js';
+import { ThrottlerGuard, ThrottlerModule, minutes, normalizeIp } from '@nestjs/throttler';
+import { accountEmail } from './auth/account-email.js';
+import { AuthModule } from './auth/auth.module.js';
+import { envSchema, type Env } from './config/env.schema.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -19,9 +23,37 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'bookswap-api',
     }),
     ConfigModule.forRoot({ isGlobal: true, validationSchema: envSchema }),
-    ThrottlerModule.forRoot([{ name: 'default', ttl: minutes(1), limit: 100 }]),
+    ThrottlerModule.forRoot([
+      // Per IP address, on every route.
+      { name: 'default', ttl: minutes(1), limit: 100 },
+      // Per email + IP, wherever the body names an account: stops password guessing on one account
+      // without locking out everyone behind the same office IP.
+      {
+        name: 'account',
+        ttl: minutes(15),
+        limit: 5,
+        skipIf: (context) => !accountEmail(context.switchToHttp().getRequest()),
+        getTracker: (request) => `${accountEmail(request)}|${normalizeIp(request.ip)}`,
+      },
+    ]),
+    // Authentication before authorization: its guard sets request.user, which policies read.
+    AuthenticationModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        accessToken: {
+          key: config.get('JWT_SECRET', { infer: true }),
+          issuer: 'bookswap-api',
+          audience: 'bookswap-web',
+          ttl: '15m',
+        },
+        refreshToken: { ttl: '30d', absoluteTtl: '90d' },
+      }),
+    }),
+    // Deny by default: a route without @Can(), @Can.Anyone() or @Public() is closed.
+    AuthorizationModule.forRoot(),
     PrismaModule,
     HealthModule,
+    AuthModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },

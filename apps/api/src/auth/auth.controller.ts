@@ -1,0 +1,74 @@
+import { Body, Controller, Get, HttpCode, Logger, Post, UnauthorizedException } from '@nestjs/common';
+import { CurrentUser, Public, TokenService } from '@nestjs/authentication';
+import { Can } from '@nestjs/authorization';
+import { SkipThrottle, Throttle, hours, minutes } from '@nestjs/throttler';
+import type { User } from '../users/user.js';
+import {
+  loginSchema,
+  refreshTokenSchema,
+  registerSchema,
+  type LoginDto,
+  type RefreshTokenDto,
+  type RegisterDto,
+} from './auth.schemas.js';
+import { CredentialsService } from './credentials.service.js';
+
+@Controller('auth')
+export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
+  constructor(
+    private readonly credentialsService: CredentialsService,
+    private readonly tokenService: TokenService,
+  ) {}
+
+  // A new address every time, so it's limited per IP, not per account.
+  @Public()
+  @SkipThrottle({ account: true })
+  @Throttle({ default: { limit: 10, ttl: hours(1) } })
+  @Post('register')
+  async register(@Body({ schema: registerSchema }) body: RegisterDto) {
+    const user = await this.credentialsService.register(body);
+    return { user, ...(await this.issueTokens(user)) };
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: minutes(15) }, account: { limit: 5, ttl: minutes(15) } })
+  @Post('login')
+  @HttpCode(200)
+  async login(@Body({ schema: loginSchema }) body: LoginDto) {
+    const user = await this.credentialsService.verify(body.email, body.password);
+    if (!user) {
+      // No address in the log: it's personal data, and the per-account throttle already stops guessing.
+      this.logger.warn('Sign-in failed');
+      throw new UnauthorizedException('Invalid email or password');
+    }
+    return { user, ...(await this.issueTokens(user)) };
+  }
+
+  /** Rotates the refresh token. A reused (stolen) one revokes its whole family: 401 for everyone holding it. */
+  @Public()
+  @Post('refresh')
+  @HttpCode(200)
+  refresh(@Body({ schema: refreshTokenSchema }) body: RefreshTokenDto) {
+    return this.tokenService.refresh(body.refreshToken);
+  }
+
+  /** Signs this device out. Unknown tokens get the same answer (RFC 7009). */
+  @Public()
+  @Post('logout')
+  @HttpCode(204)
+  async logout(@Body({ schema: refreshTokenSchema }) body: RefreshTokenDto): Promise<void> {
+    await this.tokenService.revoke(body.refreshToken);
+  }
+
+  @Get('me')
+  @Can.Anyone()
+  me(@CurrentUser() user: User) {
+    return user;
+  }
+
+  private issueTokens(user: User) {
+    return this.tokenService.issue(user.id, { method: 'password', claims: { amr: ['pwd'] } });
+  }
+}
