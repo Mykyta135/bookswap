@@ -23,18 +23,34 @@ export default function BooksPage({ searchParams }: PageProps<'/books'>) {
   return (
     <PageContainer>
       <PageHeader title="Browse books" description="Find a book you want and ask its owner for a swap." />
-      <Suspense>
-        <BookSearchToolbar />
-      </Suspense>
-      <Suspense fallback={<BookGridSkeleton />}>
-        <BookResults searchParams={searchParams} />
-      </Suspense>
+      <div className="group/search flex flex-col gap-8">
+        <Suspense>
+          <BookSearchToolbar />
+        </Suspense>
+        {/* While a search is in flight the old results stay, dimmed, so the change is visible. */}
+        <div className="transition-opacity group-has-data-pending/search:opacity-60">
+          <Suspense fallback={<BookGridSkeleton />}>
+            <PagedBookResults searchParams={searchParams} />
+          </Suspense>
+        </div>
+      </div>
     </PageContainer>
   );
 }
 
-async function BookResults({ searchParams }: Pick<PageProps<'/books'>, 'searchParams'>) {
+async function PagedBookResults({ searchParams }: Pick<PageProps<'/books'>, 'searchParams'>) {
   const search = await loadBookSearchParams(searchParams);
+  // A new key per page remounts the boundary, so a page change shows the skeleton instead of the old page.
+  return (
+    <Suspense key={search.page} fallback={<BookGridSkeleton />}>
+      <BookResults search={search} />
+    </Suspense>
+  );
+}
+
+type BookSearch = Awaited<ReturnType<typeof loadBookSearchParams>>;
+
+async function BookResults({ search }: { search: BookSearch }) {
   const api = await getServerApi();
   const { data, error } = await api.GET('/books', {
     params: {
@@ -86,7 +102,7 @@ async function BookResults({ searchParams }: Pick<PageProps<'/books'>, 'searchPa
       </p>
       <BookGrid>
         {items.map((book, index) => (
-          <BookCard key={book.id} book={book} isAboveFold={index < ABOVE_FOLD_CARDS} />
+          <BookCard key={book.id} book={book} index={index} isAboveFold={index < ABOVE_FOLD_CARDS} />
         ))}
       </BookGrid>
       <PaginationNav
