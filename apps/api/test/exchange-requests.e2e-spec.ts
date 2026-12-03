@@ -83,6 +83,7 @@ describe('exchange requests', () => {
 
     const inbox = await http().get('/me/exchange-requests/incoming').set(bearer(owner)).expect(200);
     expect(inbox.body.items).toHaveLength(1);
+    expect(inbox.body.unreadCount).toBe(1);
     expect(inbox.body.items[0]).toMatchObject({
       readAt: null,
       book: { id: book.id },
@@ -97,5 +98,9 @@ describe('exchange requests', () => {
 
     await http().patch(`/me/exchange-requests/${created.body.id}/read`).set(bearer(requester)).expect(404);
     await http().patch(`/me/exchange-requests/${created.body.id}/read`).set(bearer(owner)).expect(204);
+
+    const readInbox = await http().get('/me/exchange-requests/incoming').set(bearer(owner)).expect(200);
+    expect(readInbox.body.unreadCount).toBe(0);
+    expect(readInbox.body.items[0].readAt).not.toBeNull();
   });
 });
