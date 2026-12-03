@@ -31,7 +31,7 @@ interface CookieWriter {
 // cross-site POSTs carrying them.
 const cookieOptions = (maxAge: number): CookieOptions => ({
   httpOnly: true,
-  secure: serverEnv.NODE_ENV === 'production',
+  secure: serverEnv.SESSION_COOKIE_SECURE ?? serverEnv.NODE_ENV === 'production',
   sameSite: 'lax',
   path: '/',
   maxAge,
