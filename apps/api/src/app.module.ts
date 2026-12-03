@@ -5,13 +5,14 @@ import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MailModule } from '@nestjs/mail';
 import { StorageModule } from '@nestjs/storage';
-import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { ThrottlerGuard, ThrottlerModule, minutes, normalizeIp } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module.js';
 import { accountEmail } from './auth/account-email.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BooksModule } from './books/books.module.js';
+import { ApiExceptionFilter } from './common/api-exception.filter.js';
 import { envSchema, type Env } from './config/env.schema.js';
 import { ExchangeRequestsModule } from './exchange-requests/exchange-requests.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -37,6 +38,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       useFactory: (config: ConfigService<Env, true>) => ({
         // The e2e suite signs up dozens of users from one IP within seconds.
         skipIf: () => config.get('NODE_ENV', { infer: true }) === 'test',
+        errorMessage: 'Too many attempts. Wait a few minutes and try again.',
         throttlers: [
           // Per IP address, on every route.
           { name: 'default', ttl: minutes(1), limit: 100 },
@@ -84,6 +86,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UploadsModule,
   ],
   providers: [
+    { provide: APP_FILTER, useClass: ApiExceptionFilter },
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
