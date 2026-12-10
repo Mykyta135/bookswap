@@ -23,7 +23,7 @@
     "db:seed": "prisma db seed"
   },
   "dependencies": {
-    "@nestjs/authentication": "^0.1.8",
+    "@nestjs/authentication": "^1.0.0",
     "@nestjs/authorization": "^0.1.4",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.0.1",
